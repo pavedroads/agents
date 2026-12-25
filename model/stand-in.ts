@@ -3,6 +3,7 @@
 // It is as strict as a real one about the form of a call, so what works here is written the right way.
 import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
+import { setTimeout as pause } from 'node:timers/promises'
 import { parse } from 'yaml'
 import { bodyOf, safely } from '../server.ts'
 
@@ -12,7 +13,7 @@ export type Way = typeof ways[number]
 type Block = { type: string, text?: string, id?: string, name?: string, input?: unknown, tool_use_id?: string, content?: string | Block[], is_error?: boolean, thinking?: string, signature?: string }
 export type Message = { role: 'user' | 'assistant', content: string | Block[] }
 export type Call = { model: string, max_tokens: number, system?: string | Block[], messages: Message[], tools?: { name: string, description?: string, input_schema: object }[] }
-type Answer = { when: string, and?: string[], not?: string[], say?: string, use?: string, with?: unknown }
+type Answer = { when: string, and?: string[], not?: string[], say?: string, use?: string, with?: unknown, wait?: number }     // wait: seconds until it answers
 export type Prepared = { first?: string, known?: Record<string, string>, answers: Answer[] }
 
 const read = (way: string): Prepared => parse(readFileSync(new URL(`answers/${way}.yaml`, import.meta.url), 'utf8'))
@@ -29,7 +30,7 @@ const fits = (pattern: string, text: string) => new RegExp(pattern, 'm').exec(te
 /** A token is about four letters. Nobody pays for these, so about is enough. */
 const tokens = (text: string) => Math.ceil(Buffer.byteLength(text) / 4)
 
-export function answerTo(call: Call, way: Way | Prepared): Block[] {
+function answerTo(call: Call, way: Way | Prepared): { content: Block[], wait: number } {
   const { known, answers } = typeof way === 'string' ? files[way]! : prepared(way)
   const read = call.messages.filter(message => message.role === 'user').map(message => textOf(message.content))
   const newest = read.at(-1) ?? '', all = read.join('\n')
@@ -41,11 +42,12 @@ export function answerTo(call: Call, way: Way | Prepared): Block[] {
   const answer = answers.find(one => fits(one.when, newest) && (one.and ?? []).every(pattern => fits(pattern, all)) && (one.not ?? []).every(pattern => !fits(pattern, `${all}\n${mine}`)))
     ?? { when: '', say: 'I have no answer for this.', use: 'stop_and_ask', with: { why: 'I do not know how to go on.' } }
   const turn = call.messages.length
-  return [
+  const content = [
     { type: 'thinking', thinking: '', signature: Buffer.from(`stand-in-${turn}`).toString('base64') },
     ...(answer.say ? [{ type: 'text', text: String(fill(answer.say)) }] : []),
     ...(answer.use ? [{ type: 'tool_use', id: `toolu_${turn}`, name: answer.use, input: fill(answer.with ?? {}) }] : [])
   ]
+  return { content, wait: answer.wait ?? 0 }
 }
 
 /** What a real one would refuse too. */
@@ -93,8 +95,8 @@ export function standIn(settings: StandIn): Server {
     try { call = JSON.parse(text ?? '') as Call } catch { return no(400, 'invalid_request_error', 'The request body is not valid JSON') }
     const wrong = wrongWith(call)
     if (wrong) return no(400, 'invalid_request_error', wrong)
-    if (settings.slow) await new Promise(done => setTimeout(done, settings.slow))
-    const content = answerTo(call, settings.way)
+    const { content, wait } = answerTo(call, settings.way)
+    await pause((settings.slow ?? 0) + wait * 1000, undefined, { ref: false })
     const usage = settings.usage?.(call, content) ?? { input_tokens: tokens(JSON.stringify([call.system, call.tools, call.messages])), output_tokens: tokens(JSON.stringify(content)) }
     // Like a real one it never writes more than it may. Then its answer is cut off.
     const cut = usage.output_tokens > call.max_tokens

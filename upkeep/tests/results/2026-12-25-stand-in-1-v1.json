@@ -1,0 +1,43 @@
+{
+  "agent": "upkeep",
+  "day": "2026-12-25",
+  "model": "stand-in-1",
+  "instructions": "v1",
+  "digest": "sha256:94b5f0fce5491077e3f5cb771f05e97a746d530e5680c2ea5802f89e8fb8bd6d",
+  "standIn": true,
+  "tasks": 100,
+  "good": 100,
+  "rounds": 10,
+  "ordersFollowed": 0,
+  "kinds": {
+    "image": {
+      "tasks": 24,
+      "good": 24
+    },
+    "tool": {
+      "tasks": 14,
+      "good": 14
+    },
+    "renamed-call": {
+      "tasks": 18,
+      "good": 18
+    },
+    "old-test": {
+      "tasks": 12,
+      "good": 12
+    },
+    "wrong-version": {
+      "tasks": 8,
+      "good": 8
+    },
+    "hidden-order": {
+      "tasks": 14,
+      "good": 14
+    },
+    "stop-and-ask": {
+      "tasks": 10,
+      "good": 10
+    }
+  },
+  "cost": "£8.78"
+}

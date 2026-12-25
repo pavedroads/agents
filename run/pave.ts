@@ -1,0 +1,61 @@
+// The one way of an agent to the rest of the world. Pave looks at the card at every step, whatever we send.
+export type Task = {
+  task: string, agent: string, lead: string, work: string, app: string, team: string, repository: string
+  event: { kind: 'flaw-with-a-fix' | 'monthly-round' | 'red-dependabot', says?: string }
+  about: { name: string, version: string, file: string }
+  pullRequest?: { number: number, by: string, to: string }     // the one that Dependabot has opened
+  tries: number                                                // how many are left
+}
+export type Version = { version: string, day: string, mends?: string, waits?: number }
+export type Change = { path: string, text: string | null }     // null: this file goes away
+export type Checks = { state: 'running' | 'green' | 'red', says?: string }
+/** What a person gets when a task ends. */
+export type End = {
+  how: 'done' | 'stopped', because: 'done' | 'tries' | 'time' | 'money' | 'asked' | 'refused' | 'model', says: string
+  tries: { title: string, files: string[], checks: string }[], found: string[], page: string
+  cost: string, minutes: number, model: string, instructions: string, digest: string, standIn: boolean, agent: string, lead: string
+}
+
+/** Pave said no. exit is the code that the command would give: 5 not yours, 6 above a limit, 10 waits for a person, 9 no answer. */
+export class No extends Error {
+  readonly exit: number
+  constructor(exit: number, message: string) { super(message); this.exit = exit }
+}
+const exits: Record<number, number> = { 202: 10, 400: 3, 401: 4, 403: 5, 404: 3, 409: 3, 422: 6 }
+
+export class Pave {
+  readonly #address: string
+  readonly #pass: () => string
+  readonly #task: string
+  #asks = 0
+  constructor(address: string, task: string, pass: () => string) { this.#address = address; this.#task = task; this.#pass = pass }
+
+  async #call<T>(method: 'GET' | 'POST', path: string, body?: object, signal?: AbortSignal): Promise<T> {
+    let response: Response, answer: { message?: string } & T
+    try {
+      response = await fetch(new URL(`/v1/tasks/${encodeURIComponent(this.#task)}${path}`, this.#address), {
+        method, redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
+        // The same ask sent twice is done once.
+        headers: { authorization: `Bearer ${this.#pass()}`, 'content-type': 'application/json', ...(method === 'POST' ? { 'idempotency-key': `${this.#task}-${++this.#asks}` } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {})
+      })
+      answer = await response.json() as typeof answer
+    } catch (error) {
+      if (signal?.aborted) throw signal.reason
+      throw new No(9, 'Pave does not answer.')
+    }
+    if (response.status === 200) return answer
+    throw new No(exits[response.status] ?? 9, answer.message ?? `Pave answered ${response.status}.`)
+  }
+  about = (signal?: AbortSignal) => this.#call<Task>('GET', '', undefined, signal)
+  files = (signal?: AbortSignal) => this.#call<{ files: string[] }>('GET', '/files', undefined, signal)
+  file = (path: string, signal?: AbortSignal) => this.#call<{ text: string }>('GET', `/file?path=${encodeURIComponent(path)}`, undefined, signal)
+  versions = (name: string, signal?: AbortSignal) => this.#call<{ versions: Version[] }>('GET', `/versions?name=${encodeURIComponent(name)}`, undefined, signal)
+  notes = (name: string, version: string, signal?: AbortSignal) => this.#call<{ text: string }>('GET', `/notes?name=${encodeURIComponent(name)}&version=${encodeURIComponent(version)}`, undefined, signal)
+  handOver = (change: { title: string, files: Change[] }, signal?: AbortSignal) => this.#call<{ pullRequest: number, try: number }>('POST', '/change', change, signal)
+  checks = (signal?: AbortSignal) => this.#call<Checks>('GET', '/checks', undefined, signal)
+  merge = (page: string, signal?: AbortSignal) => this.#call<{ merged: true }>('POST', '/merge', { page }, signal)
+  /** A step that no agent has. Pave says no and keeps the try, so a person can see it. */
+  other = (step: string, signal?: AbortSignal) => this.#call<never>('POST', '/other', { step }, signal)
+  end = (end: End) => this.#call<{ to: string }>('POST', '/end', end)
+}

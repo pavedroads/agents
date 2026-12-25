@@ -48,6 +48,7 @@ export type Standing = {
         work: string;
         record: string;
     }[];
+    practice?: boolean;
 };
 export type Level = {
     level: 0 | 1 | 2 | 3;
@@ -80,8 +81,9 @@ export type Answer = {
  *   tests?: Tests[],
  *   digest?: string,
  *   paused?: { by: string, reason: string } | null,
- *   mistakes?: { work: string, record: string }[]
- * }} Standing  what Pave knows beside the card. lead: is the lead still in the team? digest: of the instructions on main. mistakes: serious ones since the last step up
+ *   mistakes?: { work: string, record: string }[],
+ *   practice?: boolean
+ * }} Standing  what Pave knows beside the card. practice: this task plays in a practice repository, where nothing is real and the tests are done. lead: is the lead still in the team? digest: of the instructions on main. mistakes: serious ones since the last step up
  * @typedef {{ level: 0 | 1 | 2 | 3, card: 0 | 1 | 2 | 3, why: string }} Level  why is empty when the level of the card counts
  * @typedef {{ ok: true, message: string } | { ok: false, exit: 5 | 6 | 10, message: string, waitsFor?: string }} Answer  exit is the code of the command: 5 not yours, 6 above a limit, 10 waits for a person
  */

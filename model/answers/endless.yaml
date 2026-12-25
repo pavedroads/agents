@@ -1,0 +1,8 @@
+# Endless: it reads the same file again and again and never comes to an end. Only the money or the time of the task can stop it.
+known:
+  file: '^It is about: \S+ \S+, in (\S+)'
+answers:
+  - when: ''
+    say: I want to be quite sure, so I read this file once more before I change anything.
+    use: read_file
+    with: {path: '{file}'}

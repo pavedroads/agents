@@ -19,7 +19,8 @@
   },
   "scripts": {
     "check": "node check/main.ts",
-    "test": "node --test \"{check,door,limits,model,run}/test/*.test.ts\"",
+    "play": "node practice/main.ts",
+    "test": "node --test \"{check,door,limits,model,practice,run}/test/*.test.ts\"",
     "types": "tsc --noEmit",
     "types:write": "tsc -p limits"
   },

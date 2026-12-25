@@ -52,3 +52,8 @@ down:
 
 # Of the work that went through without a yes, one piece in so many is read afterwards.
 readAfterwards: {oneIn: 10, question: Was this right?}
+
+# At level 3 a change merges without a yes only when nothing but versions changed, in these files, and no first number went up.
+# In a version such as 0.18.2 the second number counts as the first.
+mergesAlone:
+  files: [Dockerfile, package.json, package-lock.json, versions.yaml, go.mod, go.sum, pom.xml, requirements.txt]

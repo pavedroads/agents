@@ -2,6 +2,8 @@
 export { levels, models } from './data.js'
 export { levelOf, mayStep, passed, whyItRests, whyUntested } from './level.js'
 export { mayChange, mayWake, wakes } from './change.js'
+export { onlyVersions } from './lines.js'
+export { flawEnds, tasksFor } from './flaw.js'
 export { pause, pauseOf, resume } from './switch.js'
 export { mayClimb, readAfterwards, seriousMistake } from './climb.js'
 export { whyClosed } from './partner.js'

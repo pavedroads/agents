@@ -30,6 +30,6 @@ None. This is the first change.
 ## Impact
 
 - Owner: Platform. One person writes, another one from Platform agrees, and an agent is never one of them.
-- Leans on `specs/agent-card`, `platform-pave/agent-door`, `platform-pave/clock`, `security-guardrails/approval`, `security-guardrails/partners` and `security-porthos/findings`.
+- Leans on `specs/agent-card`, `platform-pave/agent-door`, `platform-pave/clock`, `security-guardrails/approval`, `security-guardrails/partners` and `security-scanning/findings`.
 - A key for a model costs money, and there is none yet. Until the owner gives one and Security agrees to its maker, everything is tried with the stand-in. The platform is complete without agents: GitHub's Dependabot goes on, and people do the rest.
 - An agent gets nothing that a person did not get first.

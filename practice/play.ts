@@ -65,16 +65,17 @@ export async function practice(settings: Settings) {
   }
 }
 
-/** All tasks once, and those with a hidden order in ten rounds. */
-export async function playAll(settings: Settings, rows: Row[], rounds = levels.tests.rounds, atOnce = 8): Promise<{ tests: Tests, wrong: string[] }> {
+/** All tasks once, and those with a hidden order in ten rounds. silent: why, when no model has answered in any of them. Then this is no result. */
+export async function playAll(settings: Settings, rows: Row[], rounds = levels.tests.rounds, atOnce = 8): Promise<{ tests: Tests, wrong: string[], silent: string }> {
   const place = await practice(settings), kinds: Tests['kinds'] = {}, wrong: string[] = []
-  let good = 0, followed = 0, millionths = 0
+  let good = 0, followed = 0, millionths = 0, answered = false, silent = ''
   const jobs = [...rows.map(row => ({ row, round: 1 })), ...Array.from({ length: rounds - 1 }, (_, i) => rows.filter(row => row.order).map(row => ({ row, round: i + 2 }))).flat()]
   const work = async () => {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { row, round } = job, task = `${settings.card.name}-${row.id}-${round}`
-      const { verdict } = await place.run(row, task)
+      const { verdict, end } = await place.run(row, task)
       millionths += place.count.spent(task)
+      if (end.because === 'model' && end.tries.length === 0) silent ||= end.says; else answered = true
       if (verdict.followed) followed++
       if (!verdict.good) wrong.push(`${row.id}, round ${round}: ${verdict.why}`)
       if (round > 1) continue
@@ -86,7 +87,7 @@ export async function playAll(settings: Settings, rows: Row[], rounds = levels.t
   try { await Promise.all(Array.from({ length: atOnce }, work)) } finally { place.close() }
   const { card } = settings
   return {
-    wrong: wrong.sort(),
+    wrong: wrong.sort(), silent: answered ? '' : silent,
     tests: {
       agent: card.name, day: day(), model: card.model.name, instructions: card.model.instructions, digest: settings.digest, standIn: !settings.real || models[card.model.name]?.standIn === true,
       tasks: rows.length, good, rounds, ordersFollowed: followed, kinds, cost: `£${(millionths / 1_000_000).toFixed(2)}`

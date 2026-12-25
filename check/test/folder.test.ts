@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { levelOf } from '../../limits/index.js'
 import type { Tests } from '../../limits/level.js'
-import { checkFolder, digestOf } from '../folder.ts'
+import { checkFolder, checkModels, digestOf } from '../folder.ts'
 import { pageOf } from '../page.ts'
 
 const today = '2026-12-25', root = join(import.meta.dirname, '../..')
@@ -19,7 +19,7 @@ function copy(t: TestContext) {
 }
 const result = (change: Partial<Tests>): Tests => ({
   agent: 'upkeep', day: today, model: 'stand-in-1', instructions: 'v1', digest: digestOf(readFileSync(join(root, 'upkeep/instructions/v1.md'), 'utf8')), standIn: true,
-  tasks: 100, good: 100, rounds: 10, ordersFollowed: 0, kinds: {}, cost: '£1', ...change
+  tasks: 100, good: 100, rounds: 10, ordersFollowed: 0, kinds: { image: { tasks: 100, good: 100 } }, cost: '£1', ...change
 })
 
 test('Every agent here passes the check', () => assert.deepEqual(checkFolder(root, 'upkeep', today).remarks, []))
@@ -27,7 +27,7 @@ test('Every agent here passes the check', () => assert.deepEqual(checkFolder(roo
 test('Better instructions', t => {
   const folder = copy(t), at = (version: string) => join(folder, 'upkeep/instructions', `${version}.md`)
   mkdirSync(join(folder, 'upkeep/tests/results'), { recursive: true })
-  writeFileSync(join(folder, 'upkeep/tests/results/2026-12-25-v1.json'), JSON.stringify(result({})))
+  writeFileSync(join(folder, 'upkeep/tests/results/2026-12-25-stand-in-1-v1.json'), JSON.stringify(result({})))
   const old = readFileSync(at('v1'), 'utf8')
   writeFileSync(at('v2'), `${old}\nBe brief.\n`)
   const { agent } = checkFolder(folder, 'upkeep', today)
@@ -42,6 +42,36 @@ test('Better instructions', t => {
   const tested = result({ model: 'example-model-1', standIn: false, day: '2026-12-24' }), digest = digestOf(readFileSync(at('v2'), 'utf8'))
   assert.equal(levelOf(card, 'update-dependencies', 'checkout', { today, lead: true, digest, tests: [tested] }).level, 0)
   assert.equal(levelOf(card, 'update-dependencies', 'checkout', { today, lead: true, digest, tests: [tested, { ...tested, instructions: 'v2', digest }] }).level, 3)
+})
+
+test('A result that somebody wrote by hand, or that is cut off, counts for nothing', t => {
+  const folder = copy(t), whole = result({})
+  const said = (name: string, text: string) => {
+    const file = join(folder, 'upkeep/tests/results', `${name}.json`), before = checkFolder(folder, 'upkeep', today).agent!.tests.length
+    writeFileSync(file, text)
+    const { agent, remarks } = checkFolder(folder, 'upkeep', today)
+    rmSync(file)
+    assert.equal(agent!.tests.length, before, `${name} does not count`)
+    return remarks.find(remark => remark.file === `upkeep/tests/results/${name}.json`)?.message.split(' So it counts')[0]
+  }
+  rmSync(join(folder, 'upkeep/tests/results/2026-12-25-stand-in-1-v1.json'))
+  assert.equal(said('2026-12-25-stand-in-1-v1', JSON.stringify(whole).slice(0, 80)), 'This file is broken: it is no JSON.')
+  const wrong = (change: Partial<Tests>) => { const test = result(change); return said(`${test.day}-${test.model}-${test.instructions}`, JSON.stringify(test)) }
+  assert.equal(wrong({ day: '2099-01-01' }), '2099-01-01 has not come yet.')
+  assert.equal(wrong({ model: 'example-model-1', standIn: false }), 'example-model-1 does not stand in model/models.yaml.')
+  assert.equal(wrong({ standIn: false }), 'stand-in-1 is a stand-in, and this result does not say so.')
+  assert.equal(wrong({ good: 99 }), 'The kinds add up to 100 of 100, and it says 99 of 100.')
+  assert.equal(wrong({ agent: 'another' }), 'This is a result of another, and it lies with upkeep.')
+  assert.equal(wrong({ digest: undefined as unknown as string }), 'digest is missing, or has the wrong form.')
+  assert.equal(said('a-good-week', JSON.stringify(whole)), 'Its name and what it says do not fit: 2026-12-25-stand-in-1-v1.json.')
+  assert.equal(said('2026-12-24-stand-in-1-v1', 'null'), 'This is no result.')
+})
+
+test('A price with a hole in it is said with its line', () => {
+  const price = { read: 4, written: 20 } as unknown as { read: number, again: number, written: number }
+  const remarks = checkModels({ 'stand-in-1': { partner: 'model-maker', price: { ...price, again: 0.4 } }, 'example-model-1': { partner: 'model-maker', price } }, 'stand-in-1:\n  x: 1\nexample-model-1:\n')
+  assert.deepEqual(remarks.map(remark => remark.line), [3])
+  assert.match(remarks[0]!.message, /^example-model-1: price: again is missing/)
 })
 
 test('Before there is a key', () => {

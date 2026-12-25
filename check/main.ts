@@ -6,15 +6,18 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { parse } from 'yaml'
+import { models } from '../limits/index.js'
 import type { Partner } from '../limits/partner.js'
-import { agentsIn, checkFolder } from './folder.ts'
+import { agentsIn, checkFolder, checkModels } from './folder.ts'
 import { pageOf } from './page.ts'
 
 const { values } = parseArgs({ options: { write: { type: 'boolean' }, partners: { type: 'string' }, root: { type: 'string', default: join(import.meta.dirname, '..') }, today: { type: 'string', default: new Date().toISOString().slice(0, 10) } } })
 const partners = values.partners === undefined ? undefined : Object.fromEntries(readdirSync(values.partners).filter(file => file.endsWith('.yaml'))
   .map(file => [file.slice(0, -5), parse(readFileSync(join(values.partners!, file), 'utf8')) as Partner]))
 
-let wrong = 0
+const prices = checkModels(models, readFileSync(new URL('../model/models.yaml', import.meta.url), 'utf8'))
+for (const remark of prices) console.log(`${remark.file}:${remark.line}  ${remark.message}`)
+let wrong = prices.length
 const agents = agentsIn(values.root)
 for (const folder of agents) {
   const { agent, remarks } = checkFolder(values.root, folder, values.today, partners)

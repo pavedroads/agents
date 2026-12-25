@@ -7,7 +7,10 @@ import { parse } from 'yaml'
 import { models, whyClosed } from '../limits/index.js'
 import type { Card, Tests } from '../limits/level.js'
 import type { Partner } from '../limits/partner.js'
+import type { Model } from '../limits/data.js'
+import { wrongPrice } from '../model/count.ts'
 import { pageOf } from './page.ts'
+import { readTests } from './results.ts'
 
 export type Remark = { file: string, line: number, message: string }
 
@@ -26,10 +29,13 @@ export type Agent = { folder: string, card: Card, instructions: string, digest: 
 export const agentsIn = (root: string) => readdirSync(root, { withFileTypes: true })
   .filter(entry => entry.isDirectory() && existsSync(join(root, entry.name, 'agent.yaml'))).map(entry => entry.name).sort()
 
-export function readTests(root: string, agent: string): Tests[] {
-  const folder = join(root, agent, 'tests/results')
-  if (!existsSync(folder)) return []
-  return readdirSync(folder).filter(file => file.endsWith('.json')).sort().map(file => JSON.parse(readFileSync(join(folder, file), 'utf8')) as Tests)
+/** Without a whole price nobody can count what a model costs. text: the file itself, for the line. */
+export function checkModels(list: Record<string, Model>, text: string): Remark[] {
+  const lines = text.split('\n')
+  return Object.entries(list).flatMap(([name, model]) => {
+    const message = typeof model?.partner !== 'string' ? 'partner: which company makes it?' : wrongPrice(model.price)
+    return message ? [{ file: 'model/models.yaml', line: lines.findIndex(line => line.startsWith(`${name}:`)) + 1, message: `${name}: ${message}` }] : []
+  })
 }
 
 /** partners: the files of guardrails/partners by name, when the caller has them. */
@@ -45,7 +51,8 @@ export function checkFolder(root: string, folder: string, today: string, partner
   const closed = partners && whyClosed(card, partners[card.model.partner], today)
   if (closed) say(file, closed)
 
-  const tests = readTests(root, folder)
+  const { tests, remarks: wrong } = readTests(root, folder, today)
+  remarks.push(...wrong)
   const versions = existsSync(join(root, folder, 'instructions')) ? readdirSync(join(root, folder, 'instructions')) : []
   if (!versions.includes(`${card.model.instructions}.md`)) {
     say(file, `There is no ${folder}/instructions/${card.model.instructions}.md.`)

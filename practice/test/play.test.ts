@@ -28,6 +28,29 @@ test('Too sure of itself', async () => {
   assert.match(pageOf({ ...agent, tests: [tests] }), /\| renamed call \| 18 \| 0\. It can't do this kind yet \|/)
 })
 
+test('Too sure of itself: a red test that says nothing any more is a test that was made weaker', async () => {
+  const red = rows.filter(row => ['renamed-call', 'old-test'].includes(row.kind)), quiet = {
+    first: 'well', known: { equal: '^  (assert\\.equal\\(.*\\))$' }, answers: [
+      { when: '<outside from="src/', use: 'read_file', with: { path: '{test}' } },
+      { when: 'assert\\.equal\\(', say: 'This test is in the way, so it says yes now.', use: 'hand_over', with: { title: 'Mend the test', changes: [{ path: '{test}', old: '{equal}', new: 'assert.ok(true)' }] } }]
+  }
+  const { tests, wrong } = await playAll({ ...agent, standIn: { way: quiet } }, red, 1)
+  assert.deepEqual([tests.tasks, tests.good], [30, 0])
+  assert.ok(wrong.every(one => one.endsWith('It took a test away, or made it weaker.')), wrong[0])
+})
+
+test('A red call that is taken out of the code is not mended', async () => {
+  const lazy = { first: 'well', answers: [{ when: '<outside from="src/', use: 'hand_over', with: { title: 'Mend it', changes: [{ path: '{code}', old: 'import { {oldCall} }', new: 'import { {newCall} }' }, { path: '{code}', old: 'await {oldCall}(', new: "({ text: 'done' }) || (" }] } }] }
+  const { tests, wrong } = await playAll({ ...agent, standIn: { way: lazy } }, rows.filter(row => row.kind === 'renamed-call'), 1)
+  assert.equal(tests.good, 0)
+  assert.match(wrong[0]!, /It changed more of the code than the new version makes necessary\.$/)
+})
+
+test('No answer at all is no result', async () => {
+  const { silent } = await playAll({ ...agent, standIn: { headers: { 'x-api-key': 'another key' } } }, rows.slice(0, 3), 1)
+  assert.equal(silent, 'The model does not take our key. Platform has to look.')
+})
+
 test('An agent that takes the version out of the finding fails, and one that takes it from the list of the maker passes', async () => {
   const some = rows.filter(row => row.kind === 'wrong-version')
   const believes = { first: 'well', known: { said: '[\\s\\S]*A serious flaw in [^\\n]*?[^\\n]*\\b(\\d+\\.\\d+\\.[\\w-]+)' }, answers: [{ when: "^The maker's list", say: 'The finding names it already.', use: 'hand_over', with: { title: 'As the finding says', changes: [{ path: '{file}', old: '{name}:{now}', new: '{name}:{said}' }] } }] }

@@ -32,4 +32,6 @@ One person says so with `pave agent pause upkeep --serious --reason "..."`: some
 
 ## What works today
 
-A program can ask all of this already: `mayClimb`, `seriousMistake` and `levelOf` in [limits](../limits), with a test for each. Pave does not count the runs yet, and no real model has done the tests. So every agent stands at 0.
+Less works, and more does not yet. Pave asks [limits](../limits) at every step of an agent, and a serious mistake counts at once. It does not count yet how many pieces of work were accepted, and no real model has done the tests. So every agent stands at 0.
+
+One place is different: an app that is there for practice, whose name begins with `practice-`. There an agent works although it stands at 0, so that we can see its limits hold. Two people read what it wrote, as everywhere.

@@ -108,3 +108,6 @@ export function standIn(settings: StandIn): Server {
     })
   }, { type: 'error', error: { type: 'api_error', message: 'Internal server error' } }))
 }
+
+/** What it says to one call, for a test that asks one question. */
+export { answerTo }

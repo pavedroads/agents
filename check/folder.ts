@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { checkFile } from '@pavedroads/specs/check'
 import { parse } from 'yaml'
-import { models, whyClosed } from '../limits/index.js'
+import { milliseconds, models, whyClosed } from '../limits/index.js'
 import type { Card, Tests } from '../limits/level.js'
 import type { Partner } from '../limits/partner.js'
 import type { Model } from '../limits/data.js'
@@ -50,6 +50,9 @@ export function checkFolder(root: string, folder: string, today: string, partner
   else if (model.partner !== card.model.partner) say(file, `partner: ${card.model.name} comes from ${model.partner}.`, 'partner')
   const closed = partners && whyClosed(card, partners[card.model.partner], today)
   if (closed) say(file, closed, 'partner')
+
+  // The program of a task holds its time. Its workspace has a harder end after 35 minutes, in case the program does not: programs/agents.yaml in clusters. A longer time would be cut off there, in the middle.
+  if (milliseconds(card.limits.time) > 30 * 60_000) say(file, 'time: 30 minutes at most. The workspace of a task ends after 35 (programs/agents.yaml in clusters), so that number has to change first.', 'limits')
 
   const { tests, remarks: wrong } = readTests(root, folder, today)
   remarks.push(...wrong)

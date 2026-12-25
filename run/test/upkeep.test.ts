@@ -3,7 +3,10 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { asPounds, flawEnds, levels, mayStep, tasksFor, wakes } from '../../limits/index.js'
+import { answerTo } from '../../model/stand-in.ts'
+import type { Task, Try } from '../pave.ts'
 import { toolsFor } from '../tools.ts'
+import { checksText, pageText } from '../words.ts'
 import { card, flaw, place, renamed } from './place.ts'
 
 test('A red update in payouts', async t => {
@@ -13,7 +16,7 @@ test('A red update in payouts', async t => {
   const change = play.steps.find(step => step.files)!
   assert.deepEqual(change.files!.map(file => file.path), ['tests/amounts.test.ts'])
   assert.match(change.files![0]!.text!, /assert\.equal\(await amounts\(12\), '12\.00'\)/, 'mended, and no weaker')
-  assert.equal(play.world.task.pullRequest?.number, 41, "it works in Dependabot's own pull request")
+  assert.equal(play.world.task.pullRequest?.number, 41, 'it knows which one of Dependabot its own is for')
   assert.deepEqual(Object.keys(wakes), ['flaw-with-a-fix', 'monthly-round', 'red-dependabot'], 'a green one wakes nobody')
 })
 
@@ -69,6 +72,22 @@ test('Ines at nine', async t => {
     '**What you have to do.** Read it and say yes, if it has not merged by itself. Putting it live is yours.'
   ])
   assert.match(lines.at(-1)!, /this is a stand-in, no model\.$/)
+})
+
+test('Checkout reads what to do now, and not only that it is their turn', () => {
+  const task: Task = { task: 'r-1082', agent: 'upkeep', lead: 'elin-berg', work: 'update-dependencies', app: 'refunds', team: 'checkout', repository: 'refunds', event: { kind: 'red-dependabot' }, about: { name: 'bytes', version: '2.5.0', file: 'package.json' }, pullRequest: { number: 6, by: 'Dependabot', to: '3.1.2' }, tries: 3, began: '2026-12-25T05:25:42Z' }
+  const end = { task: 'r-1082', agent: 'upkeep', lead: 'elin-berg', how: 'stopped' as const, because: 'refused' as const, says: 'Paused', tries: [] as Try[], found: [] as string[], cost: '£0.05', minutes: 4, model: 'stand-in-1', instructions: 'v1', digest: 'sha256:1', standIn: true }
+  const todo = (more: { tries?: Try[] }, one: Task = task) => /\*\*What you have to do\.\*\* (.*)/.exec(pageText(one, { ...end, ...more }, ''))![1]
+  const tried: Try[] = [{ title: 'Expect the new way', files: ['tests/size.test.ts'], checks: 'unread', says: '' }]
+  assert.equal(todo({ tries: tried }), 'Checkout takes over. Finish it in this pull request, or close it and mend number 6 of Dependabot by hand. What was tried stands below.')
+  assert.equal(todo({}), 'Checkout takes over. Mend number 6 of Dependabot by hand, or close it.')
+  assert.equal(todo({}, { ...task, event: { kind: 'monthly-round' }, pullRequest: undefined }), 'Checkout takes over. Somebody there decides about bytes.')
+})
+
+test('Somebody was faster on main: it asks a person, and tries nothing three times', () => {
+  const red = checksText({ state: 'red', says: 'No check starts: pull request 8 no longer fits onto main. Somebody changed the same lines there since this task began, so a person has to bring the two together.' })
+  const said = answerTo({ model: 'stand-in-1', max_tokens: 1000, messages: [{ role: 'user', content: 'Task r-1: refunds, which belongs to Checkout.' }, { role: 'user', content: [{ type: 'tool_result', content: red }] }] } as unknown as Parameters<typeof answerTo>[0], 'well').content.find(block => block.type === 'tool_use')!
+  assert.deepEqual([said.name, /A person has to bring the two together/.test((said.input as { why: string }).why)], ['stop_and_ask', true])
 })
 
 test('Half past three', () => {

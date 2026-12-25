@@ -106,6 +106,8 @@ export function answerText(offer: Offer, status: number, answer: Record<string, 
   if (status === 401) return answer.again === true
     ? `This needs the person once more: they sign in again with their second factor (pave login). Then send the same ask again, with ask: ${ask}.`
     : 'The person has to sign in first: pave login.'
+  // The line was cut, so Pave may have taken it all the same. With the same number it is done once, whatever happened.
+  if (status === 503 && !offer.annotations.readOnlyHint) return whole(`${said('message') || 'Pave does not answer.'}\nWhether Pave took it is not known. Send the same ask again, with ask: ${ask}. Then nothing is done twice`)
   if (status === 202) return whole(`Asked for: ${said('record')}. It is not done yet. ${said('message')}`.trim())
   if (status !== 200) return whole(said('message') || `Pave answered ${status}`)
   if (Array.isArray(answer.would)) return ['This would happen, and nothing has happened yet:', ...answer.would.map(line => `- ${line}`)].join('\n')

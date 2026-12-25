@@ -51,7 +51,7 @@ const programs: Record<string, () => Promise<void>> = {
   async 'stand-in'() {
     const { standIn, ways } = await import('./model/stand-in.ts'), { headersOf } = await import('./model/door.ts')
     const way = ways.find(one => one === (process.env.WAY ?? 'well')) ?? stop(`WAY takes one of ${ways.join(', ')}.`)
-    serve(standIn({ way, ...(process.env.MODEL_HEADERS_FILE ? { headers: headersOf(fileOf('MODEL_HEADERS_FILE')()) } : {}) }), `The stand-in for a model, which does it ${way},`)
+    serve(standIn({ way, ...(process.env.MODEL_HEADERS_FILE ? { headers: headersOf(fileOf('MODEL_HEADERS_FILE')()) } : {}) }), `The stand-in for a model, with the answers of ${way}.yaml,`)
   },
   async door() {
     const { agentDoor } = await import('./door/door.ts')

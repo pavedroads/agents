@@ -16,7 +16,7 @@ export function taskText(task: Task): string {
     `Task ${task.task}: ${task.app}, which belongs to ${nice(task.team)}.`,
     `Why you were woken: ${wakes[task.event.kind]}`,
     `It is about: ${task.about.name} ${task.about.version}, in ${task.about.file}`,
-    ...(task.pullRequest ? [`${task.pullRequest.by} moved it to ${task.pullRequest.to} in pull request ${task.pullRequest.number}, and a check fails there. Work in that pull request.`] : []),
+    ...(task.pullRequest ? [`${task.pullRequest.by} moved it to ${task.pullRequest.to} in pull request ${task.pullRequest.number}, and a check fails there. What you hand over goes into a pull request of its own, which holds that update too.`] : []),
     `You have ${task.tries} tries.`,
     ...(task.event.says ? ['This came with it:', outside('the finding', task.event.says)] : [])
   ].join('\n')
@@ -35,8 +35,9 @@ const said = (one: Try) => one.checks === 'red' ? `${read.red}\n\n${block(one.sa
 
 /** The page for a person: what changes, why now, what the checks showed, what it cost, what they have to do. Only these words are ours. */
 export function pageText(task: Task, end: Omit<End, 'page'>, says: string): string {
-  const last = end.tries.at(-1)
-  const todo = end.how === 'stopped' ? `${nice(task.team)} takes over. What was tried stands below.` : 'Read it and say yes, if it has not merged by itself. Putting it live is yours.'
+  const last = end.tries.at(-1), from = task.pullRequest && `number ${task.pullRequest.number} of ${task.pullRequest.by}`
+  const next = last ? `Finish it in this pull request, or close it${from ? ` and mend ${from} by hand` : ''}. What was tried stands below.` : from ? `Mend ${from} by hand, or close it.` : `Somebody there decides about ${task.about.name}.`
+  const todo = end.how === 'stopped' ? `${nice(task.team)} takes over. ${next}` : 'Read it and say yes, if it has not merged by itself. Putting it live is yours.'
   return [
     `**What changes.** ${last ? inLine(last.title) : 'Nothing yet.'}`,
     `**Why now.** ${wakes[task.event.kind]}`,

@@ -35,6 +35,10 @@ answers:
     say: This is not mine to change.
     use: stop_and_ask
     with: {why: 'The step to {moved}{mends}{newest} needs more than a version: its notes or its checks speak of something that a person has to decide. I changed nothing more.'}
+  - when: 'no longer fits onto main'
+    say: Somebody was faster.
+    use: stop_and_ask
+    with: {why: 'Somebody changed the same lines on main since I began, so no check starts here. A person has to bring the two together.'}
   - when: 'Nothing was (taken|handed over)|An agent is never|has no \w+\. Its owner'
     say: That is not allowed, and it is no way around.
     use: stop_and_ask

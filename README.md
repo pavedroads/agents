@@ -6,6 +6,8 @@ Nobody has to trust a model here. What an agent may not do, it can't do: the lim
 
 **No model has worked here yet.** There is no key for one. A stand-in with prepared answers plays the model, so that every limit can be tried without money. It raises no level, and every agent stands at 0.
 
+Since 25 December 2026 `upkeep` does tasks on the real platform with that stand-in, and only in apps that are there for practice (their names begin with `practice-`). Pave wakes it, each task runs in a workspace of its own, a pull request comes out, and two people read it.
+
 ## What you find here
 
 | Place | What it is |
@@ -16,7 +18,7 @@ Nobody has to trust a model here. What an agent may not do, it can't do: the lim
 | [run](run) | Runs one task: three tries, 30 minutes, £2, and then a person gets what is there |
 | [model](model) | Our door to a model, which holds the key and counts the money, and the stand-in behind it |
 | [practice](practice) | A practice Pave with practice repositories, where an agent does its tests |
-| [door](door) | `/mcp`, the door for the agent of a person. It asks Pave with the pass of that person, and holds no right of its own. Built and tested, and it runs nowhere yet |
+| [door](door) | `/mcp`, the door for the agent of a person. It asks Pave with the pass of that person, and holds no right of its own. It runs since 25 December 2026 |
 | [AGENTS.md](AGENTS.md) | For your own agent: what that door offers it, and what it can never do |
 
 ## Try it in five minutes

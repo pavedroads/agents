@@ -3,10 +3,10 @@
 /** elin-berg becomes Elin Berg, and platform becomes Platform. @param {string} name */
 export const nice = name => name.split('-').map(part => part.slice(0, 1).toUpperCase() + part.slice(1)).join(' ')
 
-/** Money is counted in whole millionths of a pound, so that no sum is ever rounded. @param {string} text such as "£2 a run" */
+/** Money is counted in whole millionths of a pound, so that no sum is ever rounded. @param {string} text such as "£2 a task" */
 export function pounds(text) {
-  const found = /^£([0-9]+)(?:\.([0-9]{1,6}))?(?: a run)?$/.exec(text.trim())
-  if (!found) throw new Error(`${text}: write pounds like this: £2 a run.`)
+  const found = /^£([0-9]+)(?:\.([0-9]{1,6}))?(?: a task)?$/.exec(text.trim())
+  if (!found) throw new Error(`${text}: write pounds like this: £2 a task.`)
   return Number(found[1]) * 1_000_000 + Number((found[2] ?? '').padEnd(6, '0'))
 }
 

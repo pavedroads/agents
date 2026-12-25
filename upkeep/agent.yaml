@@ -12,5 +12,5 @@ model:
 may: [read-code, open-pull-request, run-checks, merge]
 levels:
   update-dependencies: {merchants: 0, checkout: 0, settlement: 0, platform: 0, security: 0}
-limits: {tries: 3, time: 30 minutes, budget: £2 a run}
+limits: {tries: 3, time: 30 minutes, budget: £2 a task}
 handsOverTo: app-owner

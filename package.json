@@ -19,12 +19,15 @@
   },
   "scripts": {
     "check": "node check/main.ts",
+    "build": "sh build.sh",
     "play": "node practice/main.ts",
+    "sealed": "bash run/try/sealed.sh",
     "test": "node --test \"{check,door,limits,model,practice,run}/test/*.test.ts\"",
     "types": "tsc --noEmit",
     "types:write": "tsc -p limits"
   },
   "dependencies": {
+    "@pavedroads/specs": "github:pavedroads/specs#6002f9cd86cda0d774ee09d84dd9e7fa80fd51fa",
     "yaml": "2.9.1"
   },
   "devDependencies": {

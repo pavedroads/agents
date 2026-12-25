@@ -2,11 +2,21 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { checkFile } from '@pavedroads/specs/check'
+import { parse } from 'yaml'
 import { models, whyClosed } from '../limits/index.js'
 import type { Card, Tests } from '../limits/level.js'
 import type { Partner } from '../limits/partner.js'
-import { checkCard, type Remark } from './card.ts'
 import { pageOf } from './page.ts'
+
+export type Remark = { file: string, line: number, message: string }
+
+/** The form of a card is agreed in specs, and the program that checks it comes from there. */
+export function checkCard(file: string, text: string, today: string): { card?: Card, remarks: Remark[] } {
+  const { problems } = checkFile(`agents/${file}`, text, { today })
+  const remarks = problems.map(({ line, message }) => ({ file, line, message: message.startsWith('read-logs stands alone') ? `${message} So this has to be two agents.` : message }))
+  return remarks.length ? { remarks } : { card: parse(text) as Card, remarks }
+}
 
 export const digestOf = (text: string) => `sha256:${createHash('sha256').update(text).digest('hex')}`
 
@@ -25,10 +35,9 @@ export function readTests(root: string, agent: string): Tests[] {
 /** partners: the files of guardrails/partners by name, when the caller has them. */
 export function checkFolder(root: string, folder: string, today: string, partners?: Record<string, Partner>): { agent?: Agent, remarks: Remark[] } {
   const file = `${folder}/agent.yaml`
-  const { card, remarks } = checkCard(file, readFileSync(join(root, file), 'utf8'))
+  const { card, remarks } = checkCard(file, readFileSync(join(root, file), 'utf8'), today)
   if (!card) return { remarks }
   const say = (where: string, message: string) => { remarks.push({ file: where, line: 1, message }) }
-  if (card.name !== folder) say(file, `name: write ${folder}, the name of its folder.`)
 
   const model = models[card.model.name]
   if (!model) say('model/models.yaml', `${card.model.name} does not stand here, so nobody can count what it costs. Add a line with its price.`)

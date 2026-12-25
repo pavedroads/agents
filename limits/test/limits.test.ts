@@ -89,7 +89,7 @@ test('A change with a pipeline in it', () => {
 })
 
 test('Money is counted without rounding', () => {
-  assert.equal(pounds('£2 a run'), 2_000_000)
+  assert.equal(pounds('£2 a task'), 2_000_000)
   assert.equal(pounds('£0.31'), 310_000)
   assert.deepEqual([2_000_000, 310_000, 1, 6_400_000].map(asPounds), ['£2', '£0.31', '£0.01', '£6.40'])
   assert.throws(() => pounds('2 dollars'), /write pounds like this/)

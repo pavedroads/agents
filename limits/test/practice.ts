@@ -17,6 +17,6 @@ export const passedTests: Tests = {
 export const standing: Standing = { today: '2026-12-25', lead: true, tests: [passedTests], digest: 'sha256:12' }
 
 export const daniel = { name: 'daniel-cho', teams: ['security'] }
-export const elin = { name: 'elin-berg', teams: ['platform'], onCall: true }
+export const elin = { name: 'elin-berg', teams: ['platform'] }
 export const chloe = { name: 'chloe-dubois', teams: ['settlement'] }
 export const leila = { name: 'leila-haddad', teams: ['checkout'] }

@@ -19,7 +19,7 @@ test('A red update in payouts', async t => {
 
 test('One flaw, five apps', async t => {
   const bases = [{ name: 'node', mended: false }, { name: 'java', mended: false }]
-  const apps = (['payments', 'refunds', 'merchant-app', 'payouts', 'ledger'] as const).map(app => ({ app, bases: [app === 'ledger' ? 'java' : 'node'], pullRequest: 'none' as const, live: false }))
+  const apps = (['payments', 'refunds', 'merchant-app', 'payouts', 'ledger'] as const).map(app => ({ app, bases: { [app === 'ledger' ? 'java' : 'node']: 'none' as const } }))
   const { run, count } = await place(t)
   let number = 0
   const start = async (tasks: { repository: string, about: string }[]) => {
@@ -37,8 +37,17 @@ test('One flaw, five apps', async t => {
     assert.equal(verdict.good, true, verdict.why)
     assert.equal(end.cost, asPounds(count.spent(task)), 'the page says what the door to the model counted')
   }
-  const busy = apps.map(app => app.app === 'refunds' ? { ...app, pullRequest: 'dependabot' as const } : app)
+  const busy = apps.map(app => app.app === 'refunds' ? { ...app, bases: { node: 'dependabot' as const } } : app)
   assert.equal(tasksFor([{ name: 'node', mended: true }], busy).some(one => one.repository === 'refunds'), false, 'one update, one pull request')
+})
+
+test('An app on two bases gets both mended, and waits for no base of another app', () => {
+  const node = { name: 'node', mended: true }, java = { name: 'java', mended: true }
+  const payouts = { app: 'payouts', bases: { node: 'none' as const, java: 'none' as const } }
+  assert.deepEqual(tasksFor([node, java], [payouts]), [{ repository: 'payouts', about: 'node' }, { repository: 'payouts', about: 'java' }])
+  assert.deepEqual(tasksFor([node, java], [{ app: 'payouts', bases: { node: 'merged', java: 'none' } }]), [{ repository: 'payouts', about: 'java' }], 'the first one is merged, and the second is still open')
+  assert.deepEqual(tasksFor([node, { ...java, mended: false }], [{ app: 'refunds', bases: { node: 'none' } }]), [{ repository: 'images', about: 'java' }, { repository: 'refunds', about: 'node' }])
+  assert.equal(flawEnds([{ app: 'payouts', bases: { node: 'live', java: 'merged' } }], []).closed, false)
 })
 
 test('A line of code beside the version, seen by a person', async t => {
@@ -65,7 +74,7 @@ test('Ines at nine', async t => {
 test('Half past three', () => {
   for (const step of ['live', 'promote', 'ask-for-release']) assert.equal(mayStep(card, step, 'update-dependencies', 'settlement', { today: '2026-12-25', lead: true, practice: true }).ok, false, step)
   assert.ok(!toolsFor(Object.keys(levels.steps)).some(tool => /live|promote|release/.test(tool.name)), 'no tool for it, whatever the card says')
-  const app = (name: string, live: boolean) => ({ app: name, bases: ['node'], pullRequest: 'merged' as const, live })
+  const app = (name: string, live: boolean) => ({ app: name, bases: { node: live ? 'live' as const : 'merged' as const } })
   const tasks = [[1_900_000, 12], [1_100_000, 8], [900_000, 7], [1_000_000, 8], [1_500_000, 12]].map(([millionths, minutes]) => ({ millionths: millionths!, minutes: minutes! }))
   const before = ['payments', 'refunds', 'merchant-app', 'payouts'].map(name => app(name, true))
   assert.deepEqual(flawEnds([...before, app('ledger', false)], tasks), { closed: false, message: '1 of 5 still run the old image in production: ledger.' })

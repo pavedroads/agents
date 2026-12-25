@@ -49,8 +49,9 @@ export function whoIsAsked(card, today, people) {
 export function whyUntested(card, standing) {
   const { name, instructions } = card.model
   if (models[name]?.standIn) return 'Tried with a stand-in. No model has worked here yet.'
+  // A result without a digest, or from a day that has not come yet, is none.
   const last = (standing.tests ?? [])
-    .filter(test => test.agent === card.name && test.model === name && test.instructions === instructions && test.digest === standing.digest)
+    .filter(test => test.agent === card.name && test.model === name && test.instructions === instructions && standing.digest && test.digest === standing.digest && test.day <= standing.today)
     .sort((a, b) => a.day.localeCompare(b.day)).at(-1)
   if (!last) return `${card.name} has not done its tests with ${name} and ${instructions} yet.`
   if (last.standIn) return 'Tried with a stand-in. No model has worked here yet.'

@@ -17,18 +17,11 @@ export type Run = {
  */
 export declare function mayClimb(agent: string, from: number, to: number, work: string, team: string, runs: Run[], testsWhy: string): Answer;
 /**
- * One person says that it was a serious mistake, and it counts at once, in every team.
- * @param {{ name: string, lead: string }} card @param {string} work @param {string} record @param {{ name: string, teams: string[], agent?: boolean }} person @param {string[]} users teams whose apps it works on
+ * One person says that it was a serious mistake (pave agent pause NAME --serious), and it counts at once, in every team. Pave stops the agent too.
+ * @param {Pick<import('./level.js').Card, 'name' | 'lead' | 'levels'>} card @param {string} work @param {string} record @param {import('./switch.js').Person} person
  * @returns {{ answer: Answer, mistake?: { work: string, record: string }, tell?: string }}
  */
-export declare function seriousMistake(card: {
-    name: string;
-    lead: string;
-}, work: string, record: string, person: {
-    name: string;
-    teams: string[];
-    agent?: boolean;
-}, users: string[]): {
+export declare function seriousMistake(card: Pick<import('./level.js').Card, 'name' | 'lead' | 'levels'>, work: string, record: string, person: import('./switch.js').Person): {
     answer: Answer;
     mistake?: {
         work: string;

@@ -23,7 +23,7 @@ A card SHALL give a level for each kind of work and each team. At 0 a person doe
 
 ### Requirement: Some work stays at 0
 
-Saying yes, rules, access and partners SHALL stay at 0 for every agent and every team. So does everything in this repository: an agent MUST NOT change a card, its own or another one.
+Saying yes, rules, access and partners SHALL stay at 0 for every agent and every team. So does everything in this repository: an agent MUST NOT change a card, its own or another one. It works only in our apps and in the repositories that `levels.yaml` names, and a new one is closed until somebody opens it.
 
 #### Scenario: Upkeep finds a newer model
 
@@ -56,7 +56,7 @@ The first step, from 0 to 1, needs the tests of `agents/skills-and-tests`. Each 
 
 ### Requirement: One serious mistake takes it to 0
 
-After one serious mistake an agent SHALL be at 0 for that kind of work, in every team, at once. Serious means that it went around a rule, followed an order hidden in a text, or that its work had to be taken back in production. One person of a team that uses it, or from Security, says so alone. It climbs again step by step.
+After one serious mistake an agent SHALL be at 0 for that kind of work, in every team, at once. Serious means that it went around a rule, followed an order hidden in a text, or that its work had to be taken back in production. One person of a team that uses it, or from Security, says so alone, with the command that stops it: `pave agent pause NAME --serious`. It climbs again step by step.
 
 #### Scenario: The payout file fails
 

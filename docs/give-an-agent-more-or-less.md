@@ -28,7 +28,7 @@ Is it urgent? [Stop it](stop-an-agent.md) first. One person is enough.
 
 Serious means one of these three: it went around a rule, it followed an order that was hidden in a text, or its work had to be taken back in production.
 
-One person says so, with the run record: somebody from a team that uses it, or from Security. Then the agent is at 0 for this work in every team at once, and whoever answers for it hears of it. It climbs again step by step.
+One person says so with `pave agent pause upkeep --serious --reason "..."`: somebody from a team that uses it, or from Security. Then the agent stops. At the same moment it is at 0 for this work in every team, and whoever answers for it hears of it. It climbs again step by step.
 
 ## What works today
 

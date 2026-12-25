@@ -16,7 +16,7 @@ Nobody has to trust a model here. What an agent may not do, it can't do: the lim
 | [run](run) | Runs one task: three tries, 30 minutes, £2, and then a person gets what is there |
 | [model](model) | Our door to a model, which holds the key and counts the money, and the stand-in behind it |
 | [practice](practice) | A practice Pave with practice repositories, where an agent does its tests |
-| [door](door) | `/mcp`, the door for the agent of a person. It asks Pave with the pass of that person, and holds no right of its own |
+| [door](door) | `/mcp`, the door for the agent of a person. It asks Pave with the pass of that person, and holds no right of its own. Built and tested, and it runs nowhere yet |
 | [AGENTS.md](AGENTS.md) | For your own agent: what that door offers it, and what it can never do |
 
 ## Try it in five minutes

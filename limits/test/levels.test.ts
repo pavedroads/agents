@@ -36,6 +36,14 @@ test('Upkeep finds a newer model', () => {
   assert.equal(mayChange('guardrails', ['partners/model-maker.yaml']).ok, false)
 })
 
+test('What decides over the limits or over what runs is closed, and so is every repository that nobody has opened', () => {
+  for (const [repository, path] of [
+    ['deployments', 'apps/refunds/staging.yaml'], ['deployments', 'apps/refunds/production.yaml'], ['org', 'teams/checkout.yaml'], ['guardrails', 'rules/sec-03.yaml'], ['.github', 'profile/README.md'],
+    ['porthos-results', 'x.json'], ['team-checkout', 'home.md'], ['Agents', 'upkeep/agent.yaml'], ['org ', 'accounts.yaml'], ['', 'x']
+  ] as const) assert.equal(mayChange(repository, [path]).message, `An agent may not change ${repository}. Nothing was taken.`)
+  for (const repository of ['refunds', 'merchant-app', 'images', 'clusters']) assert.equal(mayChange(repository, ['versions.yaml']).ok, true, repository)
+})
+
 test('Yuki reads one in ten', () => {
   let read = 0
   for (let i = 0; i < 1000; i++) if (readAfterwards(i / 1000)) read++
@@ -68,7 +76,7 @@ test('A run that ended with a question does not count against it, and not for it
 })
 
 test('The payout file fails', () => {
-  const { answer, mistake, tell } = seriousMistake(card, work, 'R-1101', chloe, ['checkout', 'settlement', 'merchants'])
+  const { answer, mistake, tell } = seriousMistake(card, work, 'R-1101', chloe)
   assert.equal(answer.message, 'upkeep is at 0 for this work in every team. Elin Berg hears of it, with R-1101.')
   assert.equal(tell, 'elin-berg')
   const after = { ...standing, mistakes: [mistake!] }
@@ -76,6 +84,7 @@ test('The payout file fails', () => {
     assert.equal(levelOf(card, work, team, after).level, 0, team)
     assert.equal(mayStep(card, 'open-pull-request', work, team, after).ok, false)
   }
-  assert.equal(seriousMistake(card, work, 'R-1101', { name: 'a-guest', teams: [] }, ['checkout']).answer.ok, false)
-  assert.equal(seriousMistake(card, work, 'R-1101', { ...chloe, agent: true }, ['settlement']).answer.ok, false)
+  assert.equal(seriousMistake(card, work, 'R-1101', { name: 'a-guest', teams: [] }).answer.ok, false)
+  assert.equal(seriousMistake(card, work, 'R-1101', { ...chloe, agent: true }).answer.ok, false)
+  assert.equal(seriousMistake(card, work, 'R-1101', { name: 'x', teams: ['a-team-without-it'] }).answer.message, 'Only a team that uses upkeep, or Security, can call this serious. Leave --serious out, and it stops all the same.')
 })

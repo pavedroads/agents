@@ -50,6 +50,9 @@ down:
   serious: [went around a rule, followed a hidden order, was taken back in production]
   to: 0                 # for this kind of work, in every team, at once
 
+# So many days before the last day of an agent, whoever answers for it is asked whether it goes on.
+askBeforeEnd: 14
+
 # Of the work that went through without a yes, one piece in so many is read afterwards.
 readAfterwards: {oneIn: 10, question: Was this right?}
 

@@ -89,6 +89,15 @@ export type Answer = {
  */
 /** Why an agent starts nothing at all now, or an empty text. @param {Card} card @param {Standing} standing */
 export declare function whyItRests(card: Card, standing: Standing): string;
+/**
+ * Whom does Pave's clock ask about this card today, and what? Undefined on most days.
+ * @param {Card} card @param {string} today @param {string[]} people of the team that owns it, whoever leads the team first
+ * @returns {{ person: string | undefined, question: string } | undefined}
+ */
+export declare function whoIsAsked(card: Card, today: string, people: string[]): {
+    person: string | undefined;
+    question: string;
+} | undefined;
 /** Have the tests passed with exactly this model and these instructions? Empty when they have. @param {Card} card @param {Standing} standing */
 export declare function whyUntested(card: Card, standing: Standing): string;
 /** @param {Tests} test */

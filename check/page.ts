@@ -12,7 +12,7 @@ export function pageOf({ card, folder, tests }: Agent): string {
   const lines = [
     first, '', `# ${card.name}`, '', `${card.purpose}. It belongs to ${nice(card.owner)}, and ${nice(card.lead)} answers for it until ${card.ends}.`, '',
     '## How far it may go', '', table(['Kind of work', ...teams.map(nice)], Object.entries(card.levels).map(([work, of]) => [work.replaceAll('-', ' '), ...teams.map(team => of[team] ?? 0)])), '',
-    `${Object.entries(levels.levels).map(([level, means]) => `${level}: ${means}`).join('. ')}.`, '',
+    `${Object.entries(levels.levels).map(([level, means]) => `${level}: ${means}`).join('. ')}.${models[card.model.name]?.standIn && Object.values(card.levels).some(of => Object.values(of).some(Number)) ? ' **Today all of them count as 0**: a stand-in raises no level, whatever the card says.' : ''}`, '',
     `It may: ${card.may.join(', ').replaceAll('-', ' ')}. A task ends after ${card.limits.tries} tries, ${card.limits.time} or ${asPounds(pounds(card.limits.budget))}, and then ${card.handsOverTo === 'app-owner' ? 'the team of the app' : nice(card.handsOverTo)} gets what is there.`, '',
     '## Its last tests', ''
   ]

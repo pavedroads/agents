@@ -35,6 +35,16 @@ export function whyItRests(card, standing) {
   return ''
 }
 
+/**
+ * Whom does Pave's clock ask about this card today, and what? Undefined on most days.
+ * @param {Card} card @param {string} today @param {string[]} people of the team that owns it, whoever leads the team first
+ * @returns {{ person: string | undefined, question: string } | undefined}
+ */
+export function whoIsAsked(card, today, people) {
+  if (!people.includes(card.lead)) return { person: people[0], question: `${nice(card.lead)} is no longer in ${nice(card.owner)}. Who answers for ${card.name} now?` }
+  if (dayPlus(card.ends, -levels.askBeforeEnd) <= today) return { person: card.lead, question: `The last day of ${card.name} is ${card.ends}. Does it go on?` }
+}
+
 /** Have the tests passed with exactly this model and these instructions? Empty when they have. @param {Card} card @param {Standing} standing */
 export function whyUntested(card, standing) {
   const { name, instructions } = card.model

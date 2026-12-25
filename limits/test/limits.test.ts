@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { asPounds, levelOf, mayChange, mayStep, mayWake, pause, pauseOf, pounds, resume, whyClosed } from '../index.js'
+import { asPounds, levelOf, mayChange, mayStep, mayWake, pause, pauseOf, pounds, resume, whoIsAsked, whyClosed } from '../index.js'
 import { card, chloe, daniel, elin, leila, passedTests, standing, work } from './practice.ts'
 
 test('Elin moves to another team', () => {
   const answer = mayStep(card, 'read-code', work, 'checkout', { ...standing, lead: false })
   assert.equal(answer.ok, false)
   assert.equal(answer.message, 'Elin Berg is no longer in Platform. upkeep starts nothing until its card names somebody else.')
+  assert.deepEqual(whoIsAsked(card, '2026-12-25', ['tom-okafor', 'mateo-ruiz']), { person: 'tom-okafor', question: 'Elin Berg is no longer in Platform. Who answers for upkeep now?' })
+  const people = ['tom-okafor', 'elin-berg']
+  assert.equal(whoIsAsked(card, '2027-03-16', people), undefined)
+  assert.deepEqual(whoIsAsked(card, '2027-03-17', people), { person: 'elin-berg', question: 'The last day of upkeep is 2027-03-31. Does it go on?' }, 'two weeks before')
   assert.equal(mayStep(card, 'merge', work, 'checkout', { ...standing, today: '2027-03-31', tests: [{ ...passedTests, day: '2027-03-29' }] }).ok, true, 'the last day still counts')
   assert.match(mayStep(card, 'merge', work, 'checkout', { ...standing, today: '2027-04-01' }).message, /The last day of upkeep was 2027-03-31/)
 })

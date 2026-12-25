@@ -14,7 +14,8 @@ The first agent keeps things current. That work comes every week, is easy to che
 
 **The limits sit outside the model.** Pave reads the card at every step, and the workspace has two doors only. A sentence such as "never open a door" in the instructions is good advice, not a limit. Looked at: a second model that watches the first. The same text can fool both.
 
-**The workspace is OpenRiti's module `agent-sandbox`,** in the non-production cluster. Pave makes one for each task and throws it away. The demo has little room (`clusters/demo-machine`), so there a task may have to wait. A second wall (gVisor) stands between its programs and the machine. Its door adds the sign-in to each call, so there is nothing in it to steal. Looked at:
+**The workspace is one pod in the cluster `platform`,** made for one task and thrown away. Pave does not make it. A small program there, the place, asks Pave every five seconds which tasks are open (`clusters/agents`). So nothing from outside calls into it, and Pave needs no right in a cluster. The demo has little room (`clusters/demo-machine`), so two tasks run at once and the next one waits. There is nothing in it to steal: two passes, ten minutes long, each for one door and for this task only. A second wall (gVisor) between its programs and the machine is still missing. Looked at:
+- OpenRiti's module `agent-sandbox`, in the non-production cluster. It keeps a pool of workspaces ready and has a program of its own for that. We need two at once, and in that cluster the apps are the neighbours. Nobody has tried it here.
 - GitHub's own agent workflows. They share the idea that an agent only hands over. But they would put the model's key into GitHub, and a second set of limits beside Pave's.
 - One agent that never ends. It keeps what it has read, so one bad text would stay with it.
 
@@ -44,8 +45,7 @@ The first agent keeps things current. That work comes every week, is easy to che
 
 ## Not tried yet
 
-- `agent-sandbox` on our small clusters, and whether gVisor runs there at all.
-- The walls of a workspace. The same kind held around an app on 25 December: it reached what its file names, and could look up nothing else.
+- gVisor on our small clusters.
 - Stopping a running task, by the switch and by money.
 - Working on a pull request of Dependabot without Dependabot giving it up. GitHub describes `[dependabot skip]` for this.
 - Everything that needs a real model: the hidden orders, how many tasks end well, and what one costs.

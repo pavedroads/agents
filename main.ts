@@ -9,6 +9,7 @@ import { join } from 'node:path'
 import { parse } from 'yaml'
 import { checkFolder } from './check/folder.ts'
 import type { Partner } from './limits/partner.js'
+import { Count } from './model/count.ts'
 
 const root = import.meta.dirname, today = () => new Date().toISOString().slice(0, 10)
 const say = (line: Record<string, unknown>) => console.log(JSON.stringify({ time: new Date().toISOString(), ...line }))
@@ -37,11 +38,13 @@ const programs: Record<string, () => Promise<void>> = {
     } catch (error) { stop(error instanceof Error ? error.message : 'This task did not begin.') }
   },
   async 'model-door'() {
-    const { headersOf, modelDoor } = await import('./model/door.ts'), { Count } = await import('./model/count.ts'), { passes } = await import('./model/pass.ts'), { models } = await import('./limits/index.js')
-    // One file of keys for each cluster that agents work in: {"issuer": "...", "keys": [...]}
+    const { headersOf, modelDoor } = await import('./model/door.ts'), { passes } = await import('./model/pass.ts'), { models } = await import('./limits/index.js')
+    let count: Count
+    try { count = new Count(models, need('COUNT_FILE'), message => say({ message })) } catch (error) { stop((error as Error).message) }
+    // The keys of the cluster where tasks run: {"issuer": "...", "keys": [...]}. NAMESPACE is the one place there from which a task may come.
     const { issuer, keys } = JSON.parse(readFileSync(need('PASS_KEYS_FILE'), 'utf8')), partners = need('PARTNERS'), headers = fileOf('MODEL_HEADERS_FILE')
     const partner = (name: string) => readdirSync(partners).includes(`${name}.yaml`) ? parse(readFileSync(join(partners, `${name}.yaml`), 'utf8')) as Partner : undefined
-    serve(modelDoor({ address: need('MODEL_ADDRESS'), headers: () => headersOf(headers()), who: passes({ issuer, keys, audience: need('AUDIENCE') }), card: name => card(name)?.card, partner, count: new Count(models, need('COUNT_FILE')) }), 'The door to the model')
+    serve(modelDoor({ address: need('MODEL_ADDRESS'), headers: () => headersOf(headers()), who: passes({ issuer, keys, audience: need('AUDIENCE'), namespace: need('NAMESPACE') }), card: name => card(name)?.card, partner, count, log: say }), 'The door to the model')
   },
   async 'stand-in'() {
     const { standIn, ways } = await import('./model/stand-in.ts'), { headersOf } = await import('./model/door.ts')

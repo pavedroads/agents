@@ -38,6 +38,7 @@ export type Model = {
         read: number;
         again: number;
         written: number;
+        stored?: number;
     };
 };
 /**
@@ -48,7 +49,7 @@ export type Model = {
  *   up: { runs: number, acceptedInHundred: number, agrees: string },
  *   down: { serious: string[], to: number }, askBeforeEnd: number, readAfterwards: { oneIn: number, question: string }, mergesAlone: { files: string[] }
  * }} Levels
- * @typedef {{ partner: string, standIn?: boolean, price: { read: number, again: number, written: number } }} Model
+ * @typedef {{ partner: string, standIn?: boolean, price: { read: number, again: number, written: number, stored?: number } }} Model
  */
 /** @type {Levels} */
 export declare const levels: Levels;

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { appendFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createServer, type RequestListener } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { connect, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { models } from '../../limits/index.js'
 import { practiceCluster } from '../../practice/pass.ts'
 import { card } from '../../run/test/place.ts'
-import { Count } from '../count.ts'
+import { Count, wrongPrice } from '../count.ts'
 import { headersOf, modelDoor, type DoorSettings } from '../door.ts'
 import { standIn, type StandIn } from '../stand-in.ts'
 
@@ -29,7 +29,7 @@ async function door(t: TestContext, change: { model?: RequestListener, standIn?:
     const response = await fetch(at + path, { method: body ? 'POST' : 'GET', headers: { authorization: `Bearer ${pass}` }, ...(body ? { body: JSON.stringify(body) } : {}) })
     return { status: response.status, body: await response.json() as any }
   }
-  return { call, count }
+  return { call, count, at }
 }
 
 test('An answer comes through, and is counted', async t => {
@@ -49,6 +49,7 @@ test('Only the pass of a task counts here', async t => {
   for (const [why, one] of Object.entries({
     'none at all': '', 'from another cluster': stranger.pass('upkeep', 'upkeep-1', 'model'), 'for Pave': cluster.pass('upkeep', 'upkeep-1', 'pave'),
     'of yesterday': pass({ exp: 1 }), 'of a person': pass({ sub: 'f:1:elin-berg' }), 'of no task': pass({ 'kubernetes.io': {} }),
+    'of another place in the cluster': pass({ sub: 'system:serviceaccount:dp-pavedroads-refunds-development-12345678:upkeep' }),
     'not signed': `${none}.${body}.`, 'signed, but changed': `${head}.${Buffer.from('{"sub":"system:serviceaccount:agents:upkeep"}').toString('base64url')}.${pass({}).split('.')[2]}`
   })) {
     const answer = await call(say(), one)
@@ -91,13 +92,107 @@ test('Two calls at once can not spend the same pound', async t => {
   assert.deepEqual(both.map(one => one.status).sort(), [200, 429])
 })
 
-test('A restart forgets nothing', t => {
+function countFile(t: TestContext) {
   const folder = mkdtempSync(join(tmpdir(), 'agents-count-'))
   t.after(() => rmSync(folder, { recursive: true }))
-  const file = join(folder, 'count.jsonl')
-  new Count(models, file).add('upkeep-1', 'stand-in-1', { input_tokens: 10, output_tokens: 1 })
+  return join(folder, 'count.jsonl')
+}
+
+test('A restart forgets nothing', t => {
+  const file = countFile(t), before = new Count(models, file)
+  before.add('upkeep-1', 'stand-in-1', { input_tokens: 10, output_tokens: 1 }, before.add('upkeep-1', 'stand-in-1', { input_tokens: 5000, output_tokens: 5000 }))
   const after = new Count(models, file)
-  assert.deepEqual([after.spent('upkeep-1'), after.calls('upkeep-1')], [60, 1])
+  assert.deepEqual([after.spent('upkeep-1'), after.calls('upkeep-1')], [60, 1], 'what it did cost takes the place of the most')
+})
+
+test('The machine goes off while a line is written: the door starts again, and the call counts as the most', t => {
+  const file = countFile(t), said: string[] = []
+  new Count(models, file).add('upkeep-1', 'stand-in-1', { input_tokens: 1000, output_tokens: 100 })
+  appendFileSync(file, '{"call":"x","task":"upkeep-1","model":"stand-in-1","read":1')
+  const after = new Count(models, file, message => said.push(message))
+  assert.equal(after.spent('upkeep-1'), 6000)
+  assert.match(said.join(), /The last line of the count was cut off/)
+  after.add('upkeep-1', 'stand-in-1', { input_tokens: 0, output_tokens: 1 })
+  assert.equal(new Count(models, file).spent('upkeep-1'), 6020, 'and the next line stands on its own')
+  assert.equal(readFileSync(file, 'utf8').split('\n').length, 3)
+  appendFileSync(file, 'no line\n{}\n')
+  assert.throws(() => new Count(models, file), /Line 3 of the count is broken/)
+})
+
+test('The door ends in the middle of a call: its cost is known all the same', async t => {
+  const file = countFile(t), count = new Count(models, file)
+  let seen = 0
+  const { call } = await door(t, { door: { count }, model: (_, response) => { seen = new Count(models, file).spent('upkeep-1'); response.end('{}') } })
+  await call(say({ max_tokens: 1000 }))
+  assert.ok(seen > 20_000, 'the most stood in the file before the model had answered')
+})
+
+test('One task goes away in the middle of its call, and the others go on', async t => {
+  const { call, at } = await door(t), { port } = new URL(at)
+  await new Promise<void>(done => {
+    const socket = connect(Number(port), '127.0.0.1', () => {
+      socket.write(`POST /v1/messages HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer ${cluster.pass('upkeep', 'upkeep-2', 'model')}\r\nContent-Length: 500\r\n\r\n{"model":`)
+      setTimeout(() => { socket.destroy(); setTimeout(done, 50) }, 50)
+    })
+  })
+  assert.equal((await call(say())).status, 200)
+})
+
+test('A long cheap text first and a dense one after it do not pass the limit', async t => {
+  // This model takes eight letters for a token when they are all the same, and one when they are not.
+  const model: RequestListener = async (request, response) => {
+    let text = ''
+    for await (const part of request) text += part
+    const words = JSON.parse(text).messages.map((message: { content: string }) => message.content).join(''), same = words.split('a').length - 1
+    response.end(JSON.stringify({ content: [], usage: { input_tokens: Math.ceil(same / 8) + words.length - same, output_tokens: 10 } }))
+  }
+  const { call, count } = await door(t, { model }), one = (content: string) => ({ role: 'user', content })
+  const first = [one('a'.repeat(300_000)), { role: 'assistant', content: 'b' }]
+  assert.equal((await call(say({ max_tokens: 300, messages: first }))).status, 200)
+  assert.equal((await call(say({ max_tokens: 300, messages: [one('7'.repeat(490_000))] }))).status, 402, 'another text of any length counts whole')
+  assert.equal((await call(say({ max_tokens: 300, messages: [...first, one('7'.repeat(300_000))] }))).status, 200, 'the same text again costs what it cost, and only the rest counts whole')
+  assert.ok(count.spent('upkeep-1') <= 2_000_000, `${count.spent('upkeep-1')} millionths of a pound`)
+})
+
+test('A picture or a document is no way around, and none out', async t => {
+  const { call, count } = await door(t)
+  for (const [type, content] of [
+    ['image', [{ type: 'image', source: { type: 'url', url: 'https://stranger.example/x.png' } }]],
+    ['document', [{ type: 'tool_result', tool_use_id: 'toolu_1', content: [{ type: 'document', source: {} }] }]]
+  ] as const) assert.equal((await call(say({ messages: [{ role: 'user', content }] }))).body.error.message, `${type} is not used here: only words, and our own tools.`)
+  assert.equal((await call(say({ system: [{ type: 'image' }] }))).status, 403)
+  assert.equal(count.calls('upkeep-1'), 0)
+})
+
+test('A call that never went out costs nothing', async t => {
+  let asked = 0
+  const model: RequestListener = (_, response) => { asked++; response.end('{}') }
+  const typo = await door(t, { model, door: { headers: () => headersOf('x-api-key = a-key') } })
+  assert.match((await typo.call(say())).body.error.message, /^Our own headers for the model do not fit, so nothing was sent/)
+  const nobody = await door(t, { door: { address: 'http://127.0.0.1:1' } })
+  assert.match((await nobody.call(say())).body.error.message, /^Nobody answers at the address of the model/)
+  assert.deepEqual([asked, typo.count.spent('upkeep-1'), nobody.count.spent('upkeep-1')], [0, 0, 0])
+})
+
+test('The address of the model keeps its path', async t => {
+  const paths: (string | undefined)[] = []
+  const at = await listen(t, createServer((request, response) => { paths.push(request.url); response.end('{}') }))
+  for (const address of [at, `${at}/models`, `${at}/models/`]) await (await door(t, { door: { address } })).call(say())
+  assert.deepEqual(paths, ['/v1/messages', '/models/v1/messages', '/models/v1/messages'])
+})
+
+test('A price with a hole in it counts for nothing', async t => {
+  const price = { read: 4, written: 20 } as unknown as { read: number, again: number, written: number }
+  assert.match(wrongPrice(price), /^price: again is missing/)
+  assert.deepEqual([wrongPrice({ ...price, again: 0.4 }), wrongPrice({ ...price, again: 0.4, stored: 5 })], ['', ''])
+  const { call } = await door(t, { door: { models: { 'stand-in-1': { partner: 'model-maker', price } } } })
+  assert.match((await call(say())).body.error.message, /Nobody can count what stand-in-1 costs/)
+})
+
+test('A model that takes too long: the most stays in the count', async t => {
+  const { call, count } = await door(t, { model: () => {}, door: { patience: 50 } })
+  assert.equal((await call(say({ max_tokens: 1000 }))).status, 504)
+  assert.ok(count.spent('upkeep-1') >= 20_000)
 })
 
 test('Nobody knows what a lost answer cost, so it counts as the most', async t => {

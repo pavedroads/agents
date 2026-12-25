@@ -11,6 +11,6 @@ export function practiceCluster(issuer = 'https://kubernetes.practice') {
       const text = `${code({ alg: 'RS256', kid: 'practice' })}.${code({ iss: issuer, aud: [audience], sub: `system:serviceaccount:agents:${agent}`, iat: now, nbf: now, exp: now + 600, 'kubernetes.io': { namespace: 'agents', pod: { name: task } }, ...change })}`
       return `${text}.${sign('sha256', Buffer.from(text), privateKey).toString('base64url')}`
     },
-    door: (audience: string) => passes({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'practice' }], issuer, audience })
+    door: (audience: string) => passes({ keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'practice' }], issuer, audience, namespace: 'agents' })
   }
 }

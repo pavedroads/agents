@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import type { AddressInfo } from 'node:net'
+import { connect, type AddressInfo } from 'node:net'
 import { test, type TestContext } from 'node:test'
 import { calls, callFor, wrongWithAsk } from '@pavedroads/specs/api'
 import { standIn } from '@pavedroads/specs/stand-in'
@@ -32,7 +32,7 @@ async function door(t: TestContext) {
     const { body } = await call('tools/call', { name, arguments: values }, more)
     return { wrong: body.result?.isError, text: body.result?.content[0].text as string, data: body.result?.structuredContent, error: body.error }
   }
-  return { send, call, use, pave, log }
+  return { send, call, use, pave, log, at }
 }
 
 /** One good value for every key of every tool. */
@@ -166,6 +166,19 @@ test('Who does not sign in stays outside, and learns where to', async t => {
   assert.equal((await call('tools/list', {}, { headers: { origin: 'http://a-strange-page.example' } })).status, 403)
   assert.equal((await send({}, { method: 'GET' })).status, 405)
   assert.equal((await send({}, { path: '/v1/apps' })).status, 404)
+})
+
+test('A stranger who hangs up in the middle of a message closes the door for nobody', async t => {
+  const { at, send } = await door(t)
+  for (const length of [500, 5_000_000]) await new Promise<void>(done => {
+    const socket = connect(Number(new URL(at).port), '127.0.0.1', () => {
+      socket.write(`POST /mcp HTTP/1.1\r\nHost: x\r\nAuthorization: Bearer a.b.c\r\nContent-Length: ${length}\r\n\r\n{"jsonrpc":`)
+      setTimeout(() => { socket.destroy(); setTimeout(done, 50) }, 50)
+    })
+  })
+  assert.equal((await fetch(`${at}/health`)).status, 200)
+  const large = await send({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { x: 'x'.repeat(2_000_000) } })
+  assert.deepEqual([large.status, large.body.message], [413, 'This message is larger than 1 MB.'])
 })
 
 test('A message that says two things is refused', async t => {

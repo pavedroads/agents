@@ -2,6 +2,7 @@
 // Pave looks at the pass and at the rights, as it does for the command, so an agent never gets more than its person.
 import { randomUUID } from 'node:crypto'
 import { createServer, type Server } from 'node:http'
+import { bodyOf, safely, type Log } from '../server.ts'
 import { reply, type Offered } from './mcp.ts'
 import { answerText, lineOffers, offers, wrongWith, type Offer } from './tools.ts'
 
@@ -9,7 +10,7 @@ export type DoorSettings = {
   pave: string            // where Pave answers this program
   address: string         // where the agent finds us: http://api.pavedroads.localhost:7080
   signIn: string          // who gives out the passes: http://login.pavedroads.localhost:7080/realms/pavedroads
-  log?: (line: Record<string, unknown>) => void
+  log?: Log
 }
 
 const places: Record<string, { offers: Offer[], instructions: string }> = {
@@ -33,7 +34,7 @@ export function agentDoor({ pave, address, signIn, log = () => {} }: DoorSetting
     } catch { return { status: 503, number, data: { message: 'Pave does not answer. It is not you. Try again in a minute.' } as Record<string, unknown> } }
   }
 
-  return createServer(async (request, response) => {
+  return createServer(safely(async (request, response) => {
     const send = (status: number, body?: object, headers: Record<string, string> = {}) => { response.writeHead(status, { ...(body ? { 'content-type': 'application/json' } : {}), 'cache-control': 'no-store', ...headers }).end(body ? JSON.stringify(body) : undefined) }
     const path = (request.url ?? '/').split('?')[0]!
     if (path === '/health') return void response.writeHead(200).end('ok\n')
@@ -49,14 +50,10 @@ export function agentDoor({ pave, address, signIn, log = () => {} }: DoorSetting
     const please = { 'www-authenticate': `Bearer resource_metadata="${address}${about}${path}"` }
     if (!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(pass)) return send(401, { message: signInFirst }, please)
 
-    const parts: Buffer[] = []
-    let size = 0, call: unknown
-    for await (const part of request) {
-      size += (part as Buffer).length
-      if (size > largest) return send(413, { message: 'This message is larger than 1 MB.' }, { connection: 'close' })
-      parts.push(part as Buffer)
-    }
-    try { call = JSON.parse(Buffer.concat(parts).toString('utf8')) } catch { return send(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'This is no JSON.' } }) }
+    const text = await bodyOf(request, largest)
+    if (text === undefined) return send(413, { message: 'This message is larger than 1 MB.' })
+    let call: unknown
+    try { call = JSON.parse(text) } catch { return send(400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'This is no JSON.' } }) }
 
     // Whose sign-in has ended hears it at the first call, not in the middle of their work.
     let over = false
@@ -83,5 +80,5 @@ export function agentDoor({ pave, address, signIn, log = () => {} }: DoorSetting
     const { status, body } = await reply(offered, headers, call)
     if (over) return send(401, { message: ended }, please)
     send(status, body)
-  })
+  }, { message: 'The door for agents has trouble of its own. It is not you. Try again in a minute.' }, log))
 }

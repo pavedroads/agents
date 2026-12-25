@@ -1,4 +1,6 @@
 // Asks the model, through our own door. The door holds the key, so there is none here.
+import { post } from '../model/post.ts'
+
 export type Block = { type: string, text?: string, id?: string, name?: string, input?: unknown }
 export type Tool = { name: string, description: string, input_schema: object }
 export type Message = { role: 'user' | 'assistant', content: string | Block[] }
@@ -20,17 +22,15 @@ export class Model {
   readonly #pause: number
   constructor(address: string, pass: () => string, pause = 2_000) { this.#address = address; this.#pass = pass; this.#pause = pause }
 
-  #ask = (path: string, body: object | undefined, signal: AbortSignal) => fetch(new URL(path, this.#address), {
-    method: body ? 'POST' : 'GET', signal, redirect: 'error', headers: { authorization: `Bearer ${this.#pass()}`, 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {})
-  })
+  #headers = () => ({ authorization: `Bearer ${this.#pass()}` })
 
   async answer(call: { model: string, max_tokens: number, system: string, messages: Message[], tools: Tool[] }, signal: AbortSignal): Promise<Answer> {
     for (let again = 0; ; again++) {
       let status = 0, answer: Answer & { error?: { message?: string } } | undefined
       try {
-        const response = await this.#ask('/v1/messages', call, signal)
-        status = response.status
-        answer = await response.json() as typeof answer
+        const said = await post(`${this.#address}/v1/messages`, this.#headers(), JSON.stringify(call), signal)
+        status = said.status
+        answer = JSON.parse(said.text) as typeof answer
       } catch { signal.throwIfAborted() }
       if (status === 200 && answer && Array.isArray(answer.content)) {
         if (answer.model !== call.model) throw new NoAnswer(`The answer came from ${answer.model}, and the card names ${call.model}.`)
@@ -45,7 +45,7 @@ export class Model {
   /** What this task has cost so far, as the door counted it. */
   async cost(): Promise<{ pounds: string, millionths: number, calls: number }> {
     try {
-      const response = await this.#ask('/v1/cost', undefined, AbortSignal.timeout(5_000))
+      const response = await fetch(`${this.#address}/v1/cost`, { headers: this.#headers(), redirect: 'error', signal: AbortSignal.timeout(5_000) })
       if (response.ok) return await response.json() as { pounds: string, millionths: number, calls: number }
     } catch { /* said below */ }
     return { pounds: 'an unknown sum', millionths: 0, calls: 0 }

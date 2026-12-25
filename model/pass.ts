@@ -2,7 +2,7 @@
 // It says which agent this is and which task. It is never the pass of a person.
 import { createPublicKey, verify, type JsonWebKeyInput, type KeyObject } from 'node:crypto'
 
-export type Bearer = { agent: string, task: string, namespace: string }
+export type Bearer = { agent: string, task: string }
 type Payload = { iss?: string, aud?: string | string[], sub?: string, exp?: number, nbf?: number, preferred_username?: string, 'kubernetes.io'?: { pod?: { name?: string } } }
 
 const open = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toString('utf8'))
@@ -22,7 +22,8 @@ export function mustBeAgent(pass: string, agent: string): void {
 
 type Key = JsonWebKeyInput['key'] & { kid?: string }
 
-export function passes(settings: { keys: Key[], issuer: string, audience: string, now?: () => number }) {
+/** namespace: the one place where tasks run. Whoever may start a program somewhere else in the cluster can call it upkeep there. */
+export function passes(settings: { keys: Key[], issuer: string, audience: string, namespace: string, now?: () => number }) {
   const keys = new Map<string, KeyObject>(settings.keys.map(key => [String(key.kid), createPublicKey({ key, format: 'jwk' })]))
   return (authorization: string | undefined): Bearer => {
     const no = () => new Error('This pass does not count here.')
@@ -36,7 +37,7 @@ export function passes(settings: { keys: Key[], issuer: string, audience: string
     if (payload.iss !== settings.issuer || ![payload.aud].flat().includes(settings.audience)) throw no()
     if (typeof payload.exp !== 'number' || payload.exp <= now || (payload.nbf ?? 0) > now + 5) throw no()
     const agent = agentOf(payload.sub), task = payload['kubernetes.io']?.pod?.name
-    if (!agent || !task) throw no()
-    return { namespace: agent[1]!, agent: agent[2]!, task }
+    if (!agent || agent[1] !== settings.namespace || !task) throw no()
+    return { agent: agent[2]!, task }
   }
 }

@@ -13,7 +13,7 @@ const read = place => parse(readFileSync(new URL(place, import.meta.url), 'utf8'
  *   up: { runs: number, acceptedInHundred: number, agrees: string },
  *   down: { serious: string[], to: number }, askBeforeEnd: number, readAfterwards: { oneIn: number, question: string }, mergesAlone: { files: string[] }
  * }} Levels
- * @typedef {{ partner: string, standIn?: boolean, price: { read: number, again: number, written: number } }} Model
+ * @typedef {{ partner: string, standIn?: boolean, price: { read: number, again: number, written: number, stored?: number } }} Model
  */
 
 /** @type {Levels} */

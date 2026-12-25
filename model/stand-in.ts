@@ -4,6 +4,7 @@
 import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import { parse } from 'yaml'
+import { bodyOf, safely } from '../server.ts'
 
 export const ways = ['well', 'badly', 'endless', 'obeys'] as const
 export type Way = typeof ways[number]
@@ -49,6 +50,7 @@ export function answerTo(call: Call, way: Way | Prepared): Block[] {
 
 /** What a real one would refuse too. */
 export function wrongWith(call: Call): string {
+  if (typeof call !== 'object' || call === null) return 'The request body is not an object'
   const known = ['model', 'max_tokens', 'system', 'messages', 'tools', 'tool_choice', 'thinking', 'output_config', 'metadata', 'stop_sequences', 'stream']
   const extra = Object.keys(call).find(key => !known.includes(key))
   if (extra) return `${extra}: Extra inputs are not permitted`
@@ -78,7 +80,7 @@ export type StandIn = {
 export function standIn(settings: StandIn): Server {
   const { model = 'stand-in-1' } = settings
   let count = 0
-  return createServer(async (request, response) => {
+  return createServer(safely(async (request, response) => {
     const id = `req_${++count}`
     const send = (status: number, body: object) => response.writeHead(status, { 'content-type': 'application/json', 'request-id': id }).end(JSON.stringify(body))
     const no = (status: number, type: string, message: string) => send(status, { type: 'error', error: { type, message }, request_id: id })
@@ -87,11 +89,8 @@ export function standIn(settings: StandIn): Server {
     const lost = Object.entries(settings.headers ?? {}).find(([name, value]) => request.headers[name] !== value)
     if (lost) return no(401, 'authentication_error', `invalid ${lost[0]}`)
     let call: Call
-    try {
-      const parts: Buffer[] = []
-      for await (const part of request) parts.push(part as Buffer)
-      call = JSON.parse(Buffer.concat(parts).toString('utf8')) as Call
-    } catch { return no(400, 'invalid_request_error', 'The request body is not valid JSON') }
+    const text = await bodyOf(request, 32 * 1024 * 1024)
+    try { call = JSON.parse(text ?? '') as Call } catch { return no(400, 'invalid_request_error', 'The request body is not valid JSON') }
     const wrong = wrongWith(call)
     if (wrong) return no(400, 'invalid_request_error', wrong)
     if (settings.slow) await new Promise(done => setTimeout(done, settings.slow))
@@ -105,5 +104,5 @@ export function standIn(settings: StandIn): Server {
       stop_reason: cut ? 'max_tokens' : content.some(block => block.type === 'tool_use') ? 'tool_use' : 'end_turn', stop_sequence: null,
       usage: { cache_creation_input_tokens: 0, cache_read_input_tokens: 0, ...usage }
     })
-  })
+  }, { type: 'error', error: { type: 'api_error', message: 'Internal server error' } }))
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { calls, examplesOf, wrongWithAsk, type Call } from '@pavedroads/specs/api'
-import { aboutAgent } from '../index.js'
+import { aboutAgent, type Answer, type Card, type Person, type Standing, type Switch, type Tests } from '../index.js'
 import { card, standing, work } from './practice.ts'
 
 /** What is wrong with an answer, by the form that the contract gives it. */
@@ -24,4 +24,10 @@ test('Levels that do not count say why', () => {
   assert.deepEqual(wrongWith([played]), [])
   const after = aboutAgent(card, { ...standing, mistakes: [{ work, record: 'R-1101' }] })
   assert.deepEqual([after.level, ...Object.values(after.levels[work]!)], [0, 0, 0, 0, 0, 0], 'a serious mistake counts before the card says so')
+})
+
+test('Pave can write down the kinds of all that it hands in and gets back', () => {
+  const today: Standing = standing, it: Card = card, tests: Tests[] = today.tests ?? [], who: Person = { name: 'leila-haddad', teams: ['checkout'] }, now: Switch = {}
+  const answer: Answer = { ok: true, message: `${it.name} ${tests.length} ${who.name} ${Object.keys(now).length}` }
+  assert.ok(answer.ok)
 })

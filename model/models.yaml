@@ -1,0 +1,10 @@
+# The models that our door to them knows. A model that does not stand here gets no call,
+# because nobody could count what it costs.
+#
+# Prices are pounds for a million tokens: what it reads, what it reads again from a store, what it writes.
+# A new model: add a line, open its maker to the agent (pave partner request), and name both on the card.
+
+stand-in-1:
+  partner: model-maker
+  standIn: true                 # prepared answers from model/answers. It raises no level
+  price: {read: 4.00, again: 0.40, written: 20.00}   # invented

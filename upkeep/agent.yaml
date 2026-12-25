@@ -1,0 +1,16 @@
+apiVersion: pavedroads.dev/v1
+kind: Agent
+name: upkeep
+owner: platform
+purpose: Keeps packages and images current
+lead: elin-berg                 # answers for what it does
+ends: 2027-03-31                # after this day it starts nothing
+model:
+  name: stand-in-1              # prepared answers, no model. So every level stays at 0
+  partner: model-maker          # an invented company. Security opens it to agent/upkeep
+  instructions: v1              # upkeep/instructions/v1.md
+may: [read-code, open-pull-request, run-checks, merge]
+levels:
+  update-dependencies: {merchants: 0, checkout: 0, settlement: 0, platform: 0, security: 0}
+limits: {tries: 3, time: 30 minutes, budget: £2 a run}
+handsOverTo: app-owner

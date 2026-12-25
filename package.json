@@ -1,0 +1,33 @@
+{
+  "name": "@pavedroads/agents",
+  "version": "0.0.0",
+  "description": "Agents with a name, an owner, a last day and limits: their cards, what they are told, their tests, and the programs that hold them to it",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "exports": {
+    ".": {
+      "types": "./limits/types/index.d.ts",
+      "default": "./limits/index.js"
+    },
+    "./levels.yaml": "./levels.yaml",
+    "./model/models.yaml": "./model/models.yaml",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "check": "node check/main.ts",
+    "test": "node --test \"{check,door,limits,model,run}/test/*.test.ts\"",
+    "types": "tsc --noEmit",
+    "types:write": "tsc -p limits"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "typescript": "7.1.2"
+  }
+}

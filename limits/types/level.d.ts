@@ -106,3 +106,18 @@ export declare const passed: (test: Tests) => boolean;
 export declare function levelOf(card: Card, work: string, team: string, standing: Standing): Level;
 /** May it take this step? @param {Card} card @param {string} step @param {string} work @param {string} team @param {Standing} standing @returns {Answer} */
 export declare function mayStep(card: Card, step: string, work: string, team: string, standing: Standing): Answer;
+/**
+ * What everybody can see about an agent: one entry of GET /v1/agents, as the contract wants it.
+ * @param {Card} card @param {Standing} standing @param {string} [record] the run record that stopped it, when it is paused
+ */
+export declare function aboutAgent(card: Card, standing: Standing, record?: string): {
+    name: string;
+    team: string;
+    lead: string;
+    purpose: string;
+    level: number;
+    levels: Record<string, Record<string, number>>;
+    counts: boolean;
+    why?: string | undefined;
+    paused?: string | undefined;
+};

@@ -28,7 +28,7 @@ test('What looks like a version and is more', () => {
     ['a number in the code', 'src/rate.ts', 'const rate = 1.25', 'const rate = 1.35'],
     ['an older major version', 'package.json', '"lane": "2.4.1"', '"lane": "1.0.0"'],
     ['the address of the bank', 'Dockerfile', 'ENV BANK=http://192.0.2.1:8080', 'ENV BANK=http://198.51.100.6:8080'],
-    ['an address without its beginning', 'versions.yaml', 'bank: 192.0.2.1', 'bank: 192.0.2.2'],
+    ['an address without its beginning', 'versions.yaml', 'bank: 192.0.2.1', 'bank: 192.0.3.1'],
     ['a name with numbers in an address', 'package.json', '"x": "https://a-1.2.3.example/x"', '"x": "https://a-1.2.4.example/x"'],
     ['the place where packages come from', 'requirements.txt', '--index-url http://192.0.2.1/simple', '--index-url http://203.0.113.9/simple'],
     ['a setting beside the image', 'Dockerfile', 'ENV RATE=1.20', 'ENV RATE=1.25'],

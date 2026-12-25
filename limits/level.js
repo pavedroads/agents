@@ -97,3 +97,17 @@ export function mayStep(card, step, work, team, standing) {
   if (step === 'merge' && level === 2) return { ok: false, exit: 10, waitsFor: team, message: `${nice(team)} has ${card.name} at 2, so a person reads this and says yes.` }
   return { ok: false, exit: 5, message: `${nice(team)} has ${card.name} at ${level}: ${levels.levels[level]}. This step needs ${needs}.` }
 }
+
+/**
+ * What everybody can see about an agent: one entry of GET /v1/agents, as the contract wants it.
+ * @param {Card} card @param {Standing} standing @param {string} [record] the run record that stopped it, when it is paused
+ */
+export function aboutAgent(card, standing, record) {
+  const why = whyItRests(card, { ...standing, paused: null }) || whyUntested(card, standing)
+  /** @type {Record<string, Record<string, number>>} */
+  const now = Object.fromEntries(Object.entries(card.levels).map(([work, teams]) => [work, Object.fromEntries(Object.entries(teams).map(([team, level]) => [team, standing.mistakes?.some(one => one.work === work) ? 0 : Number(level)]))]))
+  return {
+    name: card.name, team: card.owner, lead: nice(card.lead), purpose: card.purpose, level: Math.max(0, ...Object.values(now).flatMap(teams => Object.values(teams))), levels: now,
+    counts: why === '', ...(why ? { why } : {}), ...(record ? { paused: record } : {})
+  }
+}

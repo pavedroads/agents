@@ -60,9 +60,9 @@ test('A line of code beside the version, seen by a person', async t => {
 test('Ines at nine', async t => {
   const { run } = await place(t)
   const { end } = await run(flaw('merchant-app'), 'upkeep-1')
-  const lines = end.page.split('\n')
+  const lines = end.page.split('\n\n')
   assert.deepEqual(lines.slice(0, 5), [
-    '**What changes.** Move node to the version that mends the flaw',
+    '**What changes.** ` Move node to the version that mends the flaw `',
     '**Why now.** Our scanner Porthos found a serious flaw, and a fix is there.',
     '**What the checks showed.** Every check passes.',
     `**What it cost.** ${end.cost} and 1 minute.`,

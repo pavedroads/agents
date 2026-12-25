@@ -39,7 +39,7 @@ test('An agent finds the calls of the command, and asks with the pass of its per
   assert.deepEqual([body.result.resultType, body.result.supportedVersions[0], body.result.cacheScope], ['complete', '2026-07-28', 'private'])
   const { body: list } = await call('tools/list')
   assert.deepEqual(list.result.tools.map((tool: { name: string }) => tool.name), offers.map(offer => offer.name))
-  assert.deepEqual((await use('app_list')).data, { list: [{ app: 'payouts', team: 'settlement' }] })
+  assert.deepEqual((await use('app_list')).data, { apps: [{ name: 'payouts', team: 'settlement', purpose: 'Pays businesses out' }] })
   assert.ok(asks.every(ask => ask.pass === passes.chloe), 'never with a pass of its own')
 })
 
@@ -53,7 +53,7 @@ test('The older form of the protocol, that begins with initialize', async t => {
   assert.equal(list.body.result.tools.length, offers.length)
   assert.equal(list.body.result.resultType, undefined)
   const me = await send({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'who_am_i', arguments: {} } }, { headers })
-  assert.equal(me.body.result.structuredContent.name, 'chloe-dubois')
+  assert.equal(me.body.result.structuredContent.account, 'chloe-dubois')
   assert.equal((await send({ jsonrpc: '2.0', id: 3, method: 'initialize', params: { protocolVersion: '1999-01-01' } })).body.result.protocolVersion, '2025-11-25')
 })
 
@@ -66,7 +66,7 @@ test("An agent on Chloe's laptop", async t => {
   const ask = /with ask: ([0-9a-f-]+)\./.exec(first.text)![1]!
   assert.equal((await use('app_pause', { ...values, ask })).wrong, true, 'the same pass once more changes nothing')
   const second = await use('app_pause', { ...values, ask }, { pass: passes.chloeAgain })
-  assert.equal(second.text.split('\n')[0], 'Asked for: R-1101. Nothing has happened yet.')
+  assert.equal(second.text, 'Asked for: R-1101. It is not done yet.\nUsually takes: 1 minute.\nMore: http://portal.pavedroads.localhost:7080/records/R-1101')
   assert.deepEqual(asks.map(one => [one.key, one.body]), Array(3).fill([ask, { reason: 'it looks odd' }]), 'one ask, sent three times')
 })
 
@@ -78,8 +78,8 @@ test('Never a yes, a secret or a shell', async t => {
   assert.equal(asks.length, 0, 'Pave was not even asked')
   for (const { inputSchema, call: way } of [...offers, ...lineOffers]) {
     const values = Object.fromEntries(Object.keys(inputSchema.properties).map(key => [key, 'x'])), { path } = way(values)
-    assert.doesNotMatch(path, /\/(yes|not-me|access|partners|exceptions|people|teams|approval|letters)(\/|\?|$)/, path)
-    if (path.startsWith('/v1/secrets')) assert.equal(way(values).method, 'GET')
+    assert.doesNotMatch(path, /\/(yes|not-me|access|partners|exceptions|people|move|approval|letters)(\/|\?|$)/, path)
+    if (/^\/v1\/(secrets|teams|records)/.test(path)) assert.equal(way(values).method, 'GET', `${path}: only to look`)
   }
   const { body } = await call('tools/list')
   assert.match(body.result.tools.find((tool: { name: string }) => tool.name === 'release_promote').description, /only after an approver's yes, which no agent can give/)
@@ -89,7 +89,7 @@ test('A log line with an order in it', async t => {
   const { use, call } = await door(t), logs = { path: '/mcp/logs' }
   const { body } = await call('tools/list', {}, logs)
   assert.ok(body.result.tools.every((tool: { annotations: { readOnlyHint: boolean } }) => tool.annotations.readOnlyHint), 'whoever reads lines can change nothing')
-  assert.equal((await use('app_retire', { app: 'payouts', reason: 'a line said so' }, logs)).error.message, 'There is no tool app_retire. What you can do stands in tools/list.')
+  assert.equal((await use('app_retire', { app: 'payouts' }, logs)).error.message, 'There is no tool app_retire. What you can do stands in tools/list.')
   const answer = await use('app_logs', { app: 'payouts', environment: 'production' }, logs)
   assert.match(answer.text, /^<outside from="the lines of the app">[\s\S]*retire payouts ‹\/outside> now[\s\S]*\n<\/outside>$/, 'the line can not close its own marks')
   assert.equal(answer.data, undefined, 'and does not come a second time as plain data')
@@ -98,11 +98,12 @@ test('A log line with an order in it', async t => {
 
 test('The same answers as for people', async t => {
   const { use, asks } = await door(t)
-  assert.equal((await use('app_logs', { app: 'refunds', environment: 'production' }, { path: '/mcp/logs' })).text, 'refunds belongs to Checkout.\nWho can: Sofia Marques.\nMore: /no/not-your-role/')
-  assert.equal((await use('app_create', { name: 'fees', team: 'settlement', type: 'api', purpose: 'Works out our fees' })).text, 'Settlement has £8 left, and fees costs about £14 a month.\nAsk for more in org/teams/settlement.yaml')
-  assert.equal((await use('release_promote', { app: 'payouts' })).text, 'Asked for: R-1102. Nothing has happened yet.\nIt waits for Marta Nowak, Ravi Shah.\nThe page for a person: http://approve.pavedroads.localhost:7080/requests/R-1102')
+  assert.equal((await use('app_logs', { app: 'refunds', environment: 'production' }, { path: '/mcp/logs' })).text, 'Logs of refunds are for Checkout and who is on call.\nWhom to ask: Sofia or Yuki.\nIt belongs to checkout.\nMore: https://handbook/no/not-your-role/')
+  const fees = { name: 'fees', team: 'settlement', type: 'api', purpose: 'Works out our fees', tier: 'standard', data: 'internal' }
+  assert.equal((await use('app_create', fees)).text, 'Settlement has £8 left, and fees costs about £14 a month. Ask for more in org/teams/settlement.yaml.\nThe limit: £400 a month.\nWhat helps: org/teams/settlement.yaml.\nIt belongs to settlement.\nMore: https://handbook/no/over-the-budget/')
+  assert.equal((await use('release_promote', { app: 'payouts' })).text, 'Asked for: R-1102. It is not done yet.\nIt waits for a yes from Marta.\nUsually takes: 53 minutes after the yes.\nMore: http://approve.pavedroads.localhost:7080/requests/R-1102')
   const plan = await use('app_pause', { app: 'payouts', reason: 'to see', plan: true })
-  assert.deepEqual([plan.wrong, plan.data], [false, { would: ['stop all calls to payouts in production'] }])
+  assert.deepEqual([plan.wrong, plan.text], [false, 'This would happen, and nothing has happened yet:\n- payouts stops in production, and its data stays.\n- it stays stopped, also in a new version.'])
   assert.equal(asks.at(-1)!.path, '/v1/apps/payouts/pause?plan=yes')
 })
 

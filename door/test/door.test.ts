@@ -149,7 +149,8 @@ test('What does not fit is refused before Pave hears of it', async t => {
     [{}, 'app is missing. The name of the app, such as refunds.'], [{ app: '../records/R-1/yes' }, 'app: this has the wrong form. The name of the app, such as refunds.'],
     [{ app: 'payouts', environment: 'production' }, 'environment is not a key. Use app.'], [{ app: 7 }, 'app takes a string.']
   ] as const) assert.equal((await use('app_status', values)).text, says)
-  assert.equal((await use('app_pause', { app: 'payouts', reason: 'one line\nand a second one' })).text, 'reason: one sentence, on one line, 200 letters at most.')
+  for (const reason of ['one line\nand a second one', 'a'.repeat(201)]) assert.equal((await use('app_pause', { app: 'payouts', reason })).text, 'reason: one sentence, on one line, 200 letters at most.')
+  assert.match((await use('app_retire', { app: 'payouts' })).text, /^reason is missing\./, 'the contract would take it, and we do not: an app goes for good')
   assert.equal(pave.asked.length, 0)
 })
 

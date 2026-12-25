@@ -2,12 +2,26 @@ name: ci
 on:
   pull_request:
   push: {branches: [main]}
+  repository_dispatch: {types: [release]}      # Pave starts the build after the yes
+  workflow_dispatch:                           # by hand, for a day without Pave
 
 permissions: {}
 
 jobs:
+  # Tests, builds and signs the image. The file belongs to Platform and Security: github.com/pavedroads/workflows
+  tool:
+    uses: pavedroads/workflows/.github/workflows/tool.yml@v1.0.0
+    permissions:
+      contents: write        # the draft release
+      packages: write        # the image
+      id-token: write        # the signature
+      attestations: write    # the proof
+      artifact-metadata: write
+
+  # What only this repository needs: its cards and pages, and a try to break out of a task.
   own:
     name: agents and their limits
+    if: github.event_name == 'pull_request' || github.event_name == 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     concurrency:
@@ -20,8 +34,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 26.15.1, package-manager-cache: false}
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npm run types
-      - run: npm test
       - run: npm run check
       - name: One task and one thief in a sealed container
         run: npm run sealed

@@ -8,3 +8,13 @@ export { pause, pauseOf, resume, usersOf } from './switch.js'
 export { mayClimb, readAfterwards, seriousMistake } from './climb.js'
 export { whyClosed } from './partner.js'
 export { asPounds, dayPlus, milliseconds, nice, pounds } from './words.js'
+
+/**
+ * The same names for whoever writes TypeScript.
+ * @typedef {import('./level.js').Answer} Answer
+ * @typedef {import('./level.js').Card} Card
+ * @typedef {import('./level.js').Standing} Standing
+ * @typedef {import('./level.js').Tests} Tests
+ * @typedef {import('./switch.js').Person} Person
+ * @typedef {import('./switch.js').Switch} Switch
+ */

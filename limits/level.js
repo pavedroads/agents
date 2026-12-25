@@ -103,7 +103,8 @@ export function mayStep(card, step, work, team, standing) {
  * @param {Card} card @param {Standing} standing @param {string} [record] the run record that stopped it, when it is paused
  */
 export function aboutAgent(card, standing, record) {
-  const why = whyItRests(card, { ...standing, paused: null }) || whyUntested(card, standing)
+  const mistake = standing.mistakes?.find(one => one.work in card.levels)
+  const why = whyItRests(card, { ...standing, paused: null }) || whyUntested(card, standing) || (mistake ? `${card.name} made a serious mistake: ${mistake.record}. It is at 0 for this work in every team, until its card says so too.` : '')
   /** @type {Record<string, Record<string, number>>} */
   const now = Object.fromEntries(Object.entries(card.levels).map(([work, teams]) => [work, Object.fromEntries(Object.entries(teams).map(([team, level]) => [team, standing.mistakes?.some(one => one.work === work) ? 0 : Number(level)]))]))
   return {

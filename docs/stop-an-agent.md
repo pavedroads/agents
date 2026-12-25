@@ -9,6 +9,8 @@ Everybody of ours may stop an agent, alone and at once. Nobody has to be asked f
    pave agent pause all --reason INC-231
    ```
 
+   No terminal at hand? <http://approve.pavedroads.localhost:7080/hurry> does the same.
+
 2. See that it stands still: `pave agent list`. A task that is running gets no for its next step. It ends, and a person gets what is there.
 
 What goes on: every app, every release, and Dependabot.
@@ -31,6 +33,8 @@ One person is enough, from a team that uses the agent or from Security. The agen
 
 ## What works today
 
-No agent runs anywhere yet. The command knows `pause` and `resume`, and Pave does not take them yet. What Pave has to answer is written and tested as `pause`, `resume`, `pauseOf` and `seriousMistake` in [limits](../limits): in the tests one person stops all agents in the middle of their work, and none of them takes another step.
+All of this, since 25 December 2026. On that day somebody stopped `upkeep` in the middle of a real task. Four seconds later its next step was refused, and after eleven seconds a person had what was there on the page of the pull request. It went on when two people had said so.
 
-The door for your own agent has `agent_pause` already. It runs nowhere yet.
+`upkeep` is the only agent, and it works only in apps that are there for practice. No real model has worked here yet: a stand-in with prepared answers plays it.
+
+The door for your own agent has `agent_pause` too. It can't call a mistake serious, and it can't let an agent go on.

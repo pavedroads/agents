@@ -146,6 +146,18 @@ test('The same answers as for people', async t => {
   assert.ok(no.endsWith(`More: ${pageOf.no('not-your-role')}`), no)
 })
 
+test('The answer of Pave gets lost: the same ask can go out again, and nothing is done twice', async t => {
+  const { use, pave } = await door(t), answer = pave.answer.bind(pave), stop = { app: 'payouts', component: 'payout-file', reason: 'The bank asks us to wait' }
+  pave.answer = asked => ({ ...answer(asked), body: undefined as unknown as object })            // Pave took it, and nothing of its answer arrives
+  const first = await use('app_pause', stop), ask = /with ask: ([0-9a-f-]{36})\. Then nothing is done twice\.$/.exec(first.text)?.[1]
+  assert.ok(ask, first.text)
+  assert.match(first.text, /^Pave does not answer\. .*\nWhether Pave took it is not known\./)
+  assert.doesNotMatch((await use('app_list')).text, /Whether Pave took it/, 'whoever only looks can look again')
+  pave.answer = answer
+  await use('app_pause', { ...stop, ask })
+  assert.deepEqual(pave.asked.filter(one => one.path.endsWith('/pause')).map(one => one.headers?.['idempotency-key']), [ask, ask])
+})
+
 test('It stops one of our agents, or all, and calls no mistake serious', async t => {
   const { use, pave } = await door(t)
   for (const agent of ['upkeep', 'all']) assert.match((await use('agent_pause', { agent, reason: 'INC-231' })).text, /^Asked for: R-112\d\. It is not done yet\./, agent)

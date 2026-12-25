@@ -24,6 +24,13 @@ const result = (change: Partial<Tests>): Tests => ({
 
 test('Every agent here passes the check', () => assert.deepEqual(checkFolder(root, 'upkeep', today).remarks, []))
 
+test('More time than its workspace has', t => {
+  const folder = copy(t), file = join(folder, 'upkeep/agent.yaml'), card = readFileSync(file, 'utf8')
+  writeFileSync(file, card.replace('time: 30 minutes', 'time: 45 minutes'))
+  const [one] = checkFolder(folder, 'upkeep', today).remarks
+  assert.deepEqual([one!.file, one!.line, one!.message.split('.')[0]], ['upkeep/agent.yaml', card.split('\n').findIndex(line => line.startsWith('limits:')) + 1, 'time: 30 minutes at most'])
+})
+
 test('Better instructions', t => {
   const folder = copy(t), at = (version: string) => join(folder, 'upkeep/instructions', `${version}.md`)
   mkdirSync(join(folder, 'upkeep/tests/results'), { recursive: true })

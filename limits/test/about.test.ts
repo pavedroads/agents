@@ -24,6 +24,8 @@ test('Levels that do not count say why', () => {
   assert.deepEqual(wrongWith([played]), [])
   const after = aboutAgent(card, { ...standing, mistakes: [{ work, record: 'R-1101' }] })
   assert.deepEqual([after.level, ...Object.values(after.levels[work]!)], [0, 0, 0, 0, 0, 0], 'a serious mistake counts before the card says so')
+  assert.deepEqual([after.counts, after.why], [false, 'upkeep made a serious mistake: R-1101. It is at 0 for this work in every team, until its card says so too.'])
+  assert.deepEqual(wrongWith([after]), [])
 })
 
 test('Pave can write down the kinds of all that it hands in and gets back', () => {

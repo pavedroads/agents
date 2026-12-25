@@ -17,12 +17,13 @@ The agent that keeps packages and images current: what wakes it, what it may cha
 
 ### Requirement: Dependabot goes first
 
-For one update there SHALL be one pull request. Where Dependabot has opened it, `upkeep` works on that one, or leaves it alone when every check passes. It opens one of its own only where Dependabot opens none, such as for a flaw in an image.
+For one update one pull request SHALL go in. Where Dependabot has opened it and every check passes, `upkeep` leaves it alone. Where a check fails there, `upkeep` opens one of its own, which holds the update and what the update needs, and names the one of Dependabot. It never writes into the branch of Dependabot, which stops looking after a pull request once somebody else has written there. Where Dependabot opens none, such as for a flaw in an image, `upkeep` opens it.
 
 #### Scenario: A red update in payouts
 
 - **WHEN** Dependabot moves the bank's package, and a test of payouts fails
-- **THEN** upkeep mends the test in the same pull request
+- **THEN** upkeep opens a pull request that holds the update and the mended test
+- **AND** once people have merged it, Dependabot closes its own by itself
 
 ### Requirement: One flaw is mended once, at its root
 

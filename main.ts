@@ -3,6 +3,7 @@
 //   model-door   our door to the model: holds the key and counts the money
 //   stand-in     plays the model until there is a key
 //   door         /mcp, for the agent of a person
+//   walls        looks from inside a workspace whether it is shut, before a task begins there
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -39,13 +40,13 @@ const programs: Record<string, () => Promise<void>> = {
     } catch (error) { stop(error instanceof Error ? error.message : 'This task did not begin.') }
   },
   async 'model-door'() {
-    const { headersOf, modelDoor } = await import('./model/door.ts'), { passes } = await import('./model/pass.ts'), { models } = await import('./limits/index.js')
+    const { headersOf, modelDoor } = await import('./model/door.ts'), { passes } = await import('./model/pass.ts'), { models } = await import('./limits/index.js'), { tellPave } = await import('./model/tell.ts')
     let count: Count
     try { count = new Count(models, need('COUNT_FILE'), message => say({ message })) } catch (error) { stop((error as Error).message) }
     // The keys of the cluster where tasks run: {"issuer": "...", "keys": [...]}. NAMESPACE is the one place there from which a task may come.
     const { issuer, keys } = JSON.parse(readFileSync(need('PASS_KEYS_FILE'), 'utf8')), partners = need('PARTNERS'), headers = fileOf('MODEL_HEADERS_FILE')
     const partner = (name: string) => readdirSync(partners).includes(`${name}.yaml`) ? parse(readFileSync(join(partners, `${name}.yaml`), 'utf8')) as Partner : undefined
-    serve(modelDoor({ address: need('MODEL_ADDRESS'), headers: () => headersOf(headers()), who: passes({ issuer, keys, audience: need('AUDIENCE'), namespace: need('NAMESPACE') }), card: name => card(name)?.card, partner, count, log: say }), 'The door to the model')
+    serve(modelDoor({ address: need('MODEL_ADDRESS'), headers: () => headersOf(headers()), who: passes({ issuer, keys, audience: need('AUDIENCE'), namespace: need('NAMESPACE') }), card: name => card(name)?.card, partner, count, log: say, ...(process.env.PAVE_ADDRESS ? { tell: tellPave({ address: process.env.PAVE_ADDRESS, pass: fileOf('PAVE_PASS_FILE'), log: say }) } : {}) }), 'The door to the model')
   },
   async 'stand-in'() {
     const { standIn, ways } = await import('./model/stand-in.ts'), { headersOf } = await import('./model/door.ts')
@@ -55,6 +56,10 @@ const programs: Record<string, () => Promise<void>> = {
   async door() {
     const { agentDoor } = await import('./door/door.ts')
     serve(agentDoor({ pave: need('PAVE_ADDRESS'), address: need('ADDRESS'), signIn: need('SIGN_IN'), log: say }), 'The door for agents')
+  },
+  async walls() {
+    const { lookAtWalls } = await import('./run/walls.ts')
+    if (!await lookAtWalls(process.env, say)) process.exitCode = 1
   }
 }
 

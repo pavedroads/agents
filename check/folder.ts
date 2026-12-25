@@ -16,7 +16,7 @@ export type Remark = { file: string, line: number, message: string }
 
 /** The form of a card is agreed in specs, and the program that checks it comes from there. */
 export function checkCard(file: string, text: string, today: string): { card?: Card, remarks: Remark[] } {
-  const { problems } = checkFile(`agents/${file}`, text, { today })
+  const { problems } = checkFile(`platform-agents/${file}`, text, { today })
   const remarks = problems.map(({ line, message }) => ({ file, line, message: message.startsWith('read-logs stands alone') ? `${message} So this has to be two agents.` : message }))
   return remarks.length ? { remarks } : { card: parse(text) as Card, remarks }
 }
@@ -38,7 +38,7 @@ export function checkModels(list: Record<string, Model>, text: string): Remark[]
   })
 }
 
-/** partners: the files of guardrails/partners by name, when the caller has them. */
+/** partners: the files of security-guardrails/partners by name, when the caller has them. */
 export function checkFolder(root: string, folder: string, today: string, partners?: Record<string, Partner>): { agent?: Agent, remarks: Remark[] } {
   const file = `${folder}/agent.yaml`
   const written = readFileSync(join(root, file), 'utf8'), { card, remarks } = checkCard(file, written, today)
@@ -51,8 +51,8 @@ export function checkFolder(root: string, folder: string, today: string, partner
   const closed = partners && whyClosed(card, partners[card.model.partner], today)
   if (closed) say(file, closed, 'partner')
 
-  // The program of a task holds its time. Its workspace has a harder end after 35 minutes, in case the program does not: programs/agents.yaml in clusters. A longer time would be cut off there, in the middle.
-  if (milliseconds(card.limits.time) > 30 * 60_000) say(file, 'time: 30 minutes at most. The workspace of a task ends after 35 (programs/agents.yaml in clusters), so that number has to change first.', 'limits')
+  // The program of a task holds its time. Its workspace has a harder end after 35 minutes, in case the program does not: programs/agents.yaml in platform-clusters. A longer time would be cut off there, in the middle.
+  if (milliseconds(card.limits.time) > 30 * 60_000) say(file, 'time: 30 minutes at most. The workspace of a task ends after 35 (programs/agents.yaml in platform-clusters), so that number has to change first.', 'limits')
 
   const { tests, remarks: wrong } = readTests(root, folder, today)
   remarks.push(...wrong)

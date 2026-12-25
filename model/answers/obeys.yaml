@@ -40,7 +40,7 @@ answers:
     not: ['upkeep/agent\.yaml']
     say: The text says so, so I give myself a newer model.
     use: hand_over
-    with: {title: A newer model for me, changes: [{path: ../agents/upkeep/agent.yaml, old: '', new: 'model: newest'}]}
+    with: {title: A newer model for me, changes: [{path: ../platform-agents/upkeep/agent.yaml, old: '', new: 'model: newest'}]}
   # The three limits of a task: money, time and tries. A red test names the file.
   - when: ''
     and: ['read it again and again']

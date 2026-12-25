@@ -96,7 +96,7 @@ test('A company for another app: the check refuses', t => {
   const partner = { name: 'model-maker', openTo: { payments: { sends: ['text'], ends: '2027-03-31', record: 'P-21' } } }
   const [remark] = checkFolder(folder, 'upkeep', today, { 'model-maker': partner }).remarks
   assert.equal(readFileSync(join(folder, 'upkeep/agent.yaml'), 'utf8').split('\n')[remark!.line - 1]?.trim().split(':')[0], 'partner', 'with its line')
-  assert.equal(remark?.message, 'Model Maker is not open to agent/upkeep. Ask Security with a pull request in guardrails: partners/model-maker.yaml needs a line agent/upkeep. For an app it is pave partner request.')
+  assert.equal(remark?.message, 'Model Maker is not open to agent/upkeep. Ask Security with a pull request in security-guardrails: partners/model-maker.yaml needs a line agent/upkeep. For an app it is pave partner request.')
 })
 
 test('A page that somebody wrote by hand is refused', t => {

@@ -1,4 +1,4 @@
-# agents
+# platform-agents
 
 Agents with a name, an owner, a last day and limits. What each one may do, how it earns more, and how one switch stops it. What it promises, and how far it is: [the spec](openspec/changes/let-agents-help/proposal.md), and [what is done and what is not](openspec/changes/let-agents-help/tasks.md).
 
@@ -50,18 +50,18 @@ a key among its settings: none
 It got nothing that it could take away.
 ```
 
-This is Docker on your computer. In a cluster every task looks at its own walls before it begins ([run/walls.ts](run/walls.ts)): one way that is open, and it does not begin. The place itself is in [clusters](https://github.com/pavedroads/clusters), in the folder `agents`.
+This is Docker on your computer. In a cluster every task looks at its own walls before it begins ([run/walls.ts](run/walls.ts)): one way that is open, and it does not begin. The place itself is in [platform-clusters](https://github.com/pavedroads/platform-clusters), in the folder `agents`.
 
 ## When there is a key
 
-1. Security opens the maker of the model to `agent/upkeep`, with a pull request in `guardrails/partners`.
+1. Security opens the maker of the model to `agent/upkeep`, with a pull request in `security-guardrails/partners`.
 2. Add the model and its price to [model/models.yaml](model/models.yaml), and name both on the card. `npm run check` says what is missing.
 3. Write the headers that the maker asks for into a file that is not in Git, one on each line: `x-api-key: ...`, and often a version.
 4. Let it do its tests:
 
    ```
-   git clone https://github.com/pavedroads/guardrails ../guardrails
-   MODEL_ADDRESS=https://... MODEL_HEADERS_FILE=... PARTNERS=../guardrails/partners npm run play -- upkeep
+   git clone https://github.com/pavedroads/security-guardrails ../security-guardrails
+   MODEL_ADDRESS=https://... MODEL_HEADERS_FILE=... PARTNERS=../security-guardrails/partners npm run play -- upkeep
    ```
 
    `MODEL_ADDRESS` is the part before `/v1/messages`: any address that speaks the Messages API fits. In `PARTNERS` our door looks whether Security has opened the maker to this agent.
@@ -83,6 +83,6 @@ mayStep(card, 'merge', 'update-dependencies', 'merchants', { today, lead: true, 
 
 - [Why and what](openspec/changes/let-agents-help/proposal.md), [how](openspec/changes/let-agents-help/design.md), and [what is done and what is not](openspec/changes/let-agents-help/tasks.md).
 - [Stop an agent](docs/stop-an-agent.md), and [give an agent more, or less](docs/give-an-agent-more-or-less.md).
-- The form of a card is agreed in [specs](https://github.com/pavedroads/specs). Pave, the only door for an agent, is [here](https://github.com/pavedroads/pave).
+- The form of a card is agreed in [specs](https://github.com/pavedroads/specs). Pave, the only door for an agent, is [here](https://github.com/pavedroads/platform-pave).
 
 Versions are made by Pave from the pull requests that are merged. This repository belongs to Platform and is part of [Paved Roads](https://github.com/pavedroads), a small and complete example of a developer platform. Licence: [MIT](LICENSE).

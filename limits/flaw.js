@@ -13,7 +13,7 @@ import { asPounds } from './words.js'
  * @param {Base[]} bases the bases that have the flaw @param {App[]} apps @returns {Start[]}
  */
 export function tasksFor(bases, apps) {
-  const first = bases.filter(base => !base.mended).map(base => ({ repository: 'images', about: base.name }))
+  const first = bases.filter(base => !base.mended).map(base => ({ repository: 'platform-images', about: base.name }))
   const mended = bases.filter(base => base.mended).map(base => base.name)
   // Where Dependabot has opened a pull request for it there is no second one.
   return [...first, ...apps.flatMap(({ repository, bases: on }) => mended.filter(name => on[name] === 'none').map(about => ({ repository, about })))]

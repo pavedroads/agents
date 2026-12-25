@@ -65,7 +65,7 @@ test('Somebody stops it once more, for something new: the old wish to go on coun
 
 test('A company for another app', () => {
   const partner = { name: 'model-maker', openTo: { payments: { sends: ['text'], ends: '2027-03-31', record: 'P-21' } } }
-  assert.equal(whyClosed(card, partner, '2026-12-25'), 'Model Maker is not open to agent/upkeep. Ask Security with a pull request in guardrails: partners/model-maker.yaml needs a line agent/upkeep. For an app it is pave partner request.')
+  assert.equal(whyClosed(card, partner, '2026-12-25'), 'Model Maker is not open to agent/upkeep. Ask Security with a pull request in security-guardrails: partners/model-maker.yaml needs a line agent/upkeep. For an app it is pave partner request.')
   const open = { ...partner, openTo: { ...partner.openTo, 'agent/upkeep': { sends: ['code'], ends: '2027-03-31', record: 'P-22' } } }
   assert.equal(whyClosed(card, open, '2026-12-25'), '')
   assert.match(whyClosed(card, open, '2027-04-01'), /was open to agent\/upkeep until 2027-03-31/)

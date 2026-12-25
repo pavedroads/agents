@@ -23,11 +23,11 @@ async function start(t: TestContext, name: string, settings: Record<string, stri
   return { at: `http://127.0.0.1:${/ listens on (\d+)/.exec(text)?.[1]}`, said: () => text }
 }
 
-test('The stand-in answers in its four ways, through our door, as the partner that guardrails has opened to upkeep', async t => {
+test('The stand-in answers in its four ways, through our door, as the partner that security-guardrails has opened to upkeep', async t => {
   const folder = mkdtempSync(join(tmpdir(), 'agents-programs-')), cluster = practiceCluster(), at = (name: string) => join(folder, name)
   t.after(() => rmSync(folder, { recursive: true }))
-  // The same file as in guardrails/partners: the contracts keep a copy of the whole company.
-  cpSync(fileURLToPath(new URL('.', import.meta.resolve('@pavedroads/specs/company/guardrails/partners/model-maker.yaml'))), at('partners'), { recursive: true })
+  // The same file as in security-guardrails/partners: the contracts keep a copy of the whole company.
+  cpSync(fileURLToPath(new URL('.', import.meta.resolve('@pavedroads/specs/company/security-guardrails/partners/model-maker.yaml'))), at('partners'), { recursive: true })
   writeFileSync(at('keys'), JSON.stringify({ issuer: cluster.issuer, keys: cluster.keys }))
   writeFileSync(at('headers'), 'x-api-key: made-for-this-test\n')
   const said: Record<string, string> = {}

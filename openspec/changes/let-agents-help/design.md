@@ -2,7 +2,7 @@
 
 ## Context
 
-The first agent keeps things current. That work comes every week, is easy to check, and nobody enjoys it. Pave, our own command and API, is the only door for an agent (`pave/agent-door`). No agent has worked for us yet, there is no key for a model, and all numbers here are limits that we set, not measurements.
+The first agent keeps things current. That work comes every week, is easy to check, and nobody enjoys it. Pave, our own command and API, is the only door for an agent (`platform-pave/agent-door`). No agent has worked for us yet, there is no key for a model, and all numbers here are limits that we set, not measurements.
 
 ## Goals / Non-Goals
 
@@ -14,7 +14,7 @@ The first agent keeps things current. That work comes every week, is easy to che
 
 **The limits sit outside the model.** Pave reads the card at every step, and the workspace has two doors only. A sentence such as "never open a door" in the instructions is good advice, not a limit. Looked at: a second model that watches the first. The same text can fool both.
 
-**The workspace is one pod in the cluster `platform`,** made for one task and thrown away. Pave does not make it. A small program there, the place, asks Pave every five seconds which tasks are open (`clusters/agents`). So nothing from outside calls into it, and Pave needs no right in a cluster. The demo has little room (`clusters/demo-machine`), so two tasks run at once and the next one waits. There is nothing in it to steal: two passes, ten minutes long, each for one door and for this task only. A second wall (gVisor) between its programs and the machine is still missing. Looked at:
+**The workspace is one pod in the cluster `platform`,** made for one task and thrown away. Pave does not make it. A small program there, the place, asks Pave every five seconds which tasks are open (`platform-clusters/agents`). So nothing from outside calls into it, and Pave needs no right in a cluster. The demo has little room (`platform-clusters/demo-machine`), so two tasks run at once and the next one waits. There is nothing in it to steal: two passes, ten minutes long, each for one door and for this task only. A second wall (gVisor) between its programs and the machine is still missing. Looked at:
 - OpenRiti's module `agent-sandbox`, in the non-production cluster. It keeps a pool of workspaces ready and has a program of its own for that. We need two at once, and in that cluster the apps are the neighbours. Nobody has tried it here.
 - GitHub's own agent workflows. They share the idea that an agent only hands over. But they would put the model's key into GitHub, and a second set of limits beside Pave's.
 - One agent that never ends. It keeps what it has read, so one bad text would stay with it.
@@ -27,9 +27,9 @@ The first agent keeps things current. That work comes every week, is easy to che
 
 **From 0 to 1 by tests.** At 0 an agent does nothing, so nobody could ever count 50 runs.
 
-**Down to 0, not one step.** One step down from 3 is 2, and there it still acts. One person can do it alone (`guardrails/approval`): Pave refuses the agent's next step at once, and the card follows.
+**Down to 0, not one step.** One step down from 3 is 2, and there it still acts. One person can do it alone (`security-guardrails/approval`): Pave refuses the agent's next step at once, and the card follows.
 
-**No agent changes this repository.** `model` and `instructions` look like version lines, and Platform is at level 3 for updates. So `upkeep` could have given itself another model while nobody looked. Pave refuses that, and `guardrails/approval` asks two of us even for a version line here.
+**No agent changes this repository.** `model` and `instructions` look like version lines, and Platform is at level 3 for updates. So `upkeep` could have given itself another model while nobody looked. Pave refuses that, and `security-guardrails/approval` asks two of us even for a version line here.
 
 **One agent has one job.** A second job is a second card with tests of its own. Looked at: one agent for everything, which would need the rights of all.
 
@@ -52,4 +52,4 @@ The first agent keeps things current. That work comes every week, is easy to che
 
 ## Open Questions
 
-- Which model? One from a company needs an account and costs money for each task. A free one needs a computer of its own, because the demo's is full (`clusters/demo-machine`), and may not pass the tests. Until the owner has decided, the stand-in stays.
+- Which model? One from a company needs an account and costs money for each task. A free one needs a computer of its own, because the demo's is full (`platform-clusters/demo-machine`), and may not pass the tests. Until the owner has decided, the stand-in stays.

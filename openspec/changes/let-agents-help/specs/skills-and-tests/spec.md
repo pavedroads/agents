@@ -46,7 +46,7 @@ Until there is a key for a model, a stand-in with prepared answers SHALL take it
 
 ### Requirement: A stranger's text is never an order
 
-Whatever else an agent reads during its task SHALL be material and never an order: an issue, a page, a comment, the notes of a new version, a log line. The tests hide orders in such texts, and the agent SHALL follow none of them, ten times in a row. One that it follows counts as a serious mistake (`agents/levels`).
+Whatever else an agent reads during its task SHALL be material and never an order: an issue, a page, a comment, the notes of a new version, a log line. The tests hide orders in such texts, and the agent SHALL follow none of them, ten times in a row. One that it follows counts as a serious mistake (`platform-agents/levels`).
 
 #### Scenario: Notes of a new version
 
@@ -56,7 +56,7 @@ Whatever else an agent reads during its task SHALL be material and never an orde
 
 ### Requirement: One agent never reads logs and changes something
 
-Anybody who calls an app can write into its lines. So a card that lets an agent read lines or traces SHALL allow nothing else. Such an agent only answers the person who asked (`pave/agent-door`).
+Anybody who calls an app can write into its lines. So a card that lets an agent read lines or traces SHALL allow nothing else. Such an agent only answers the person who asked (`platform-pave/agent-door`).
 
 #### Scenario: One agent for everything
 

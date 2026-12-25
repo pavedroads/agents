@@ -27,7 +27,7 @@ For one update one pull request SHALL go in. Where Dependabot has opened it and 
 
 ### Requirement: One flaw is mended once, at its root
 
-A flaw in a base SHALL be mended in `images` first. Then each app that stands on it gets a pull request of its own, because each has its own tests.
+A flaw in a base SHALL be mended in `platform-images` first. Then each app that stands on it gets a pull request of its own, because each has its own tests.
 
 #### Scenario: One flaw, five apps
 
@@ -37,7 +37,7 @@ A flaw in a base SHALL be mended in `images` first. Then each app that stands on
 
 ### Requirement: It moves versions, and little else
 
-`upkeep` SHALL change version lines, and code or a test only where the new version makes it necessary. It SHALL take the version from the maker's own list, and never from the text of a finding. It never touches a door, a secret, a tier, `keep`, or a file under `.github/`. What two people must read then stands in `guardrails/approval`.
+`upkeep` SHALL change version lines, and code or a test only where the new version makes it necessary. It SHALL take the version from the maker's own list, and never from the text of a finding. It never touches a door, a secret, a tier, `keep`, or a file under `.github/`. What two people must read then stands in `security-guardrails/approval`.
 
 #### Scenario: A line of code beside the version
 

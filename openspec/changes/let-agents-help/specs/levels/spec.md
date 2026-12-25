@@ -32,13 +32,13 @@ Saying yes, rules, access and partners SHALL stay at 0 for every agent and every
 
 #### Scenario: An app in its repository
 
-- **WHEN** upkeep hands over a change for `app-api-refunds`, and one for `app-api-guardrails`
+- **WHEN** upkeep hands over a change for `product-api-refunds`, and one for `product-api-guardrails`
 - **THEN** the first one is taken, because refunds is an app
 - **AND** Pave refuses the second one, because no app can be called like a repository of ours
 
 ### Requirement: At level 3 somebody still looks
 
-Of the work that went through without a yes, one piece in ten SHALL go to a person of the team, who reads it afterwards. Pave picks it by chance. What that person finds counts for the level. Where level 3 counts for a merge, and where it never does, stands in `guardrails/approval`.
+Of the work that went through without a yes, one piece in ten SHALL go to a person of the team, who reads it afterwards. Pave picks it by chance. What that person finds counts for the level. Where level 3 counts for a merge, and where it never does, stands in `security-guardrails/approval`.
 
 #### Scenario: Yuki reads one in ten
 
@@ -47,7 +47,7 @@ Of the work that went through without a yes, one piece in ten SHALL go to a pers
 
 ### Requirement: One step up, with proof
 
-The first step, from 0 to 1, needs the tests of `agents/skills-and-tests`. Each step after that SHALL need 50 runs of this kind of work in this team, 95 in 100 of them accepted as they were, and no rule bypassed. The team asks, and one person from Security agrees.
+The first step, from 0 to 1, needs the tests of `platform-agents/skills-and-tests`. Each step after that SHALL need 50 runs of this kind of work in this team, 95 in 100 of them accepted as they were, and no rule bypassed. The team asks, and one person from Security agrees.
 
 #### Scenario: Settlement trusts it more
 

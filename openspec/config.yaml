@@ -1,7 +1,7 @@
 schema: spec-driven
 
 context: |
-  Repository agents of Paved Roads: agent cards, skills and their tests. Owner: Platform.
+  Repository platform-agents of Paved Roads: agent cards, skills and their tests. Owner: Platform.
   Paved Roads is an invented payments firm in the United Kingdom on a real platform.
   What several repositories share stands once, as a contract in the repository specs. Name a contract, never copy it.
   Write plain, short English that somebody new understands. Say app, component, alarm, approver, run record.

@@ -4,7 +4,7 @@
 // With a real model: name it on the card, add its price to model/models.yaml, and set all three of these.
 //   MODEL_ADDRESS       where it answers, without /v1/messages at its end
 //   MODEL_HEADERS_FILE  a file with the headers that its maker asks for, one on each line: the key, and often a version
-//   PARTNERS            the folder partners of a clone of guardrails, because Security has to have opened its maker to this agent
+//   PARTNERS            the folder partners of a clone of security-guardrails, because Security has to have opened its maker to this agent
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'

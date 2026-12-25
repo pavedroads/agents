@@ -10,7 +10,7 @@ const leadsOut = path => path === '' || path.startsWith('/') || path.includes('\
 /** Letters that nobody sees, or a blank at the edge of a name: then a person reads another name than the one that counts. @param {string} path */
 const hides = path => /[\p{C}\u2028\u2029]|[^\S ]|(^|\/) | (\/|$)/u.test(path)
 
-/** The repository of an app (app-api-payments, and payments, the form of before), or one that levels.yaml names. Every other one is closed, also one that is new. @param {string} repository */
+/** The repository of an app (product-api-payments, and the forms of before), or one that levels.yaml names. Every other one is closed, also one that is new. @param {string} repository */
 const open = repository => levels.worksIn.includes(repository) || (levels.worksIn.includes('apps') && appOf(repository) !== undefined)
 
 /** One wrong file, and nothing of the change is taken. @param {string} repository @param {string[]} paths @returns {Answer} */

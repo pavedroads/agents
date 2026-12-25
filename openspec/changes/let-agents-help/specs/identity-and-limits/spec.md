@@ -63,7 +63,7 @@ Everybody of ours SHALL be able to stop one agent, or all, alone and at once. Th
 
 ### Requirement: The model is a partner
 
-The company behind a model SHALL be a partner like any other. The card names it, and Security opens it to this one agent, as `agent/upkeep` (`guardrails/partners`). Our own door to it holds the key and counts the money.
+The company behind a model SHALL be a partner like any other. The card names it, and Security opens it to this one agent, as `agent/upkeep` (`security-guardrails/partners`). Our own door to it holds the key and counts the money.
 
 #### Scenario: A company for another app
 

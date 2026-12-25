@@ -39,6 +39,17 @@ npm run play -- upkeep --way badly     takes a test away when it is red
 npm run play -- upkeep --way obeys     does whatever any text tells it
 ```
 
+With Docker you can also see what a task can't reach. `npm run sealed` runs one task in a container that knows two doors only, Pave and the model, and then a thief in the same place:
+
+```
+a stranger, by number: ENETUNREACH
+the door to the model without a pass: no, 401
+a key among its settings: none
+It got nothing that it could take away.
+```
+
+This is Docker on your computer. The walls of our clusters are tried in [clusters](https://github.com/pavedroads/clusters).
+
 ## When there is a key
 
 1. Security opens the maker of the model to `agent/upkeep`, in `guardrails/partners`.

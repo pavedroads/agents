@@ -1,0 +1,2 @@
+# What this repository makes, for the shared build: one image, from the Dockerfile in this folder.
+images: {agents: .}

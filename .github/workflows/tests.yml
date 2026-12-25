@@ -1,0 +1,27 @@
+# The tests of every agent, once a week: Pave's clock starts them. Red means that an agent lost its place, and Pave tells Platform.
+# There is no key for a model on GitHub, and there never will be one. So here the stand-in answers.
+name: tests
+on:
+  repository_dispatch: {types: [tests]}
+  workflow_dispatch:
+
+permissions: {}
+concurrency: {group: tests, cancel-in-progress: false}
+
+jobs:
+  upkeep:
+    # Only Pave starts this, or a person of ours by hand, and only on main.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.sender.login == 'pavedroads-pave[bot]')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions: {contents: read}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: {node-version: 26.15.1, package-manager-cache: false}
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run play -- upkeep
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with: {name: results, path: upkeep/tests/results/, retention-days: 30}

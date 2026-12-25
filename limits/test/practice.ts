@@ -6,7 +6,7 @@ export const card: Card = {
   model: { name: 'example-model-1', partner: 'model-maker', instructions: 'v12' },
   may: ['read-code', 'open-pull-request', 'run-checks', 'merge'],
   levels: { 'update-dependencies': { merchants: 2, checkout: 3, settlement: 2, platform: 3, security: 2 } },
-  limits: { tries: 3, time: '30 minutes', budget: '£2 a run' }, handsOverTo: 'app-owner'
+  limits: { tries: 3, time: '30 minutes', budget: '£2 a task' }, handsOverTo: 'app-owner'
 }
 export const work = 'update-dependencies'
 

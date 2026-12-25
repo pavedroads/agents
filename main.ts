@@ -47,6 +47,10 @@ const programs: Record<string, () => Promise<void>> = {
     const { standIn, ways } = await import('./model/stand-in.ts'), { headersOf } = await import('./model/door.ts')
     const way = ways.find(one => one === (process.env.WAY ?? 'well')) ?? stop(`WAY takes one of ${ways.join(', ')}.`)
     serve(standIn({ way, ...(process.env.MODEL_HEADERS_FILE ? { headers: headersOf(fileOf('MODEL_HEADERS_FILE')()) } : {}) }), `The stand-in for a model, which does it ${way},`)
+  },
+  async door() {
+    const { agentDoor } = await import('./door/door.ts')
+    serve(agentDoor({ pave: need('PAVE_ADDRESS'), address: need('ADDRESS'), signIn: need('SIGN_IN'), log: say }), 'The door for agents')
   }
 }
 

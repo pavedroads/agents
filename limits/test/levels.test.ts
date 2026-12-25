@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { isTakenForApps } from '@pavedroads/specs/words'
+import { parse } from 'yaml'
 import { levelOf, levels, mayChange, mayClimb, mayStep, readAfterwards, seriousMistake } from '../index.js'
 import { card, chloe, standing, work } from './practice.ts'
 
@@ -41,7 +45,20 @@ test('What decides over the limits or over what runs is closed, and so is every 
     ['deployments', 'apps/refunds/staging.yaml'], ['deployments', 'apps/refunds/production.yaml'], ['org', 'teams/checkout.yaml'], ['guardrails', 'rules/sec-03.yaml'], ['.github', 'profile/README.md'],
     ['porthos-results', 'x.json'], ['team-checkout', 'home.md'], ['Agents', 'upkeep/agent.yaml'], ['org ', 'accounts.yaml'], ['', 'x']
   ] as const) assert.equal(mayChange(repository, [path]).message, `An agent may not change ${repository}. Nothing was taken.`)
-  for (const repository of ['refunds', 'merchant-app', 'images', 'clusters']) assert.equal(mayChange(repository, ['versions.yaml']).ok, true, repository)
+  for (const repository of ['images', 'clusters']) assert.equal(mayChange(repository, ['versions.yaml']).ok, true, repository)
+})
+
+test('An app in its repository', () => {
+  // Under the name of today, and under the one from before, until GitHub has the new one.
+  for (const repository of ['app-api-refunds', 'app-web-merchant-app', 'app-api-practice-letters', 'refunds', 'merchant-app']) assert.equal(mayChange(repository, ['versions.yaml']).ok, true, repository)
+  for (const repository of ['app-api-agents', 'app-api-guardrails', 'app-api-org', 'app-api-team-checkout', 'app-api-app-api-refunds', 'app-page-refunds', 'app-api-', 'App-api-refunds', 'app-api-refunds\n', 'app-api-a-name-with-more-letters'])
+    assert.equal(mayChange(repository, ['versions.yaml']).message, `An agent may not change ${repository}. Nothing was taken.`)
+})
+
+test('No app can be called like an image of ours', () => {
+  const { images } = parse(readFileSync(join(import.meta.dirname, '../../tool.yaml'), 'utf8')) as { images: Record<string, string> }
+  assert.ok(Object.keys(images).length > 0)
+  for (const name of Object.keys(images)) assert.equal(isTakenForApps(name), true, `an app called ${name} would lie in the place of our image in the store`)
 })
 
 test('Yuki reads one in ten', () => {

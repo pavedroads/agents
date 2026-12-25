@@ -4,7 +4,7 @@ import { asPounds } from './words.js'
 /**
  * @typedef {{ name: string, mended: boolean }} Base  mended: the new image is made, tested and signed
  * @typedef {'none' | 'dependabot' | 'agent' | 'merged' | 'live'} Update  who has opened a pull request, or how far it is. live: production runs the mended image
- * @typedef {{ app: string, bases: Record<string, Update> }} App  for each base with the flaw that this app stands on
+ * @typedef {{ app: string, repository: string, bases: Record<string, Update> }} App  repository: where its code lies, as org says it. bases: each one with the flaw that this app stands on
  * @typedef {{ repository: string, about: string }} Start
  */
 
@@ -16,7 +16,7 @@ export function tasksFor(bases, apps) {
   const first = bases.filter(base => !base.mended).map(base => ({ repository: 'images', about: base.name }))
   const mended = bases.filter(base => base.mended).map(base => base.name)
   // Where Dependabot has opened a pull request for it there is no second one.
-  return [...first, ...apps.flatMap(({ app, bases: on }) => mended.filter(name => on[name] === 'none').map(about => ({ repository: app, about })))]
+  return [...first, ...apps.flatMap(({ repository, bases: on }) => mended.filter(name => on[name] === 'none').map(about => ({ repository, about })))]
 }
 
 /**

@@ -48,7 +48,7 @@ const leftOut: Record<string, string> = {
   sayYes: 'a person says yes', notMe: 'only the person knows', access: 'a look inside', partner: 'a door to a company', exception: 'an exception to a rule',
   setSecret: 'the person types it', newTeam: 'people', people: 'people', retireTeam: 'people', move: 'it takes an app out of a team', resumeAgent: 'two people decide that',
   stop: 'the same as app_pause', cost: 'a page of the portal', objectives: 'a page of the portal', security: 'a page of the portal', whyApp: 'the same as why', images: 'a page of the portal',
-  sendAgain: 'a page of the portal', drop: 'a page of the portal'
+  sendAgain: 'a page of the portal', drop: 'a page of the portal', look: 'a look inside, like access', word: 'a look inside, like access', takeBack: 'the person takes it back: pave refuse R-1077 --take-back'
 }
 
 test('Every tool makes a call that the contract knows, with values that it takes', () => {

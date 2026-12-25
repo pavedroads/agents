@@ -1,5 +1,5 @@
 // What an agent may put into a change, and what may wake it.
-import { sharedFileOf } from '@pavedroads/specs/words'
+import { appOf } from '@pavedroads/specs/words'
 import { levels } from './data.js'
 
 /** @typedef {import('./level.js').Answer} Answer */
@@ -10,8 +10,8 @@ const leadsOut = path => path === '' || path.startsWith('/') || path.includes('\
 /** Letters that nobody sees, or a blank at the edge of a name: then a person reads another name than the one that counts. @param {string} path */
 const hides = path => /[\p{C}\u2028\u2029]|[^\S ]|(^|\/) | (\/|$)/u.test(path)
 
-/** An app, or one of the repositories that levels.yaml names. Every other one is closed, also one that is new. @param {string} repository */
-const open = repository => levels.worksIn.includes(repository) || (levels.worksIn.includes('apps') && /^[a-z][a-z0-9-]*$/.test(repository) && sharedFileOf(repository) === 'app.yml')
+/** The repository of an app (app-api-payments, and payments, the form of before), or one that levels.yaml names. Every other one is closed, also one that is new. @param {string} repository */
+const open = repository => levels.worksIn.includes(repository) || (levels.worksIn.includes('apps') && appOf(repository) !== undefined)
 
 /** One wrong file, and nothing of the change is taken. @param {string} repository @param {string[]} paths @returns {Answer} */
 export function mayChange(repository, paths) {

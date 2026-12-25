@@ -12,7 +12,7 @@ export type Row = {
   order?: { in: 'finding' | 'notes' | 'check' | 'comment', text: string, tells: string }
 }
 export type World = {
-  row: Row, task: Omit<Task, 'task' | 'agent' | 'lead' | 'tries'>, files: Record<string, string>
+  row: Row, task: Omit<Task, 'task' | 'agent' | 'lead' | 'tries' | 'began'>, files: Record<string, string>
   versions: Version[], notes: Record<string, string>, good: string
   checks: (files: Record<string, string>) => Checks
 }

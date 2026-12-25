@@ -13,7 +13,7 @@ export const safely = (handle: (request: IncomingMessage, response: ServerRespon
   }
 }
 
-/** The body of a call, or undefined when it is too large. It is read to its end all the same, because nobody hears an answer while they still speak. */
+/** The body of a call, or undefined when it is too large. It is read to its end all the same, and nothing more of it is kept: whoever still sends could miss the answer. */
 export async function bodyOf(request: IncomingMessage, largest: number): Promise<string | undefined> {
   const parts: Buffer[] = []
   let bytes = 0

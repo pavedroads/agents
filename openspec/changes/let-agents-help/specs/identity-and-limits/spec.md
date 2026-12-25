@@ -35,7 +35,7 @@ Each task SHALL run in a workspace of its own, thrown away afterwards. It reache
 
 ### Requirement: Three limits end a task
 
-A task SHALL end when its tries, its time or its money are used up. The agent hands what it has to a person, and says what it tried. The same task SHALL never start again by itself.
+A task SHALL end when its tries, its time or its money are used up. The agent hands what it has to a person, and says what it tried. The same task SHALL never start again by itself: a program that ended in the middle and begins anew hands over what is there, and does no more.
 
 #### Scenario: Two pounds are gone
 

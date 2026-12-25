@@ -5,6 +5,7 @@
 //   door         /mcp, for the agent of a person
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import type { Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
 import { parse } from 'yaml'
 import { checkFolder } from './check/folder.ts'
@@ -21,7 +22,7 @@ const card = (name: string) => /^[a-z][a-z0-9-]*$/.test(name) && existsSync(join
 
 function serve(server: Server, name: string) {
   const port = Number(process.env.PORT ?? 8080)
-  server.listen(port, () => say({ message: `${name} listens on ${port}.` }))
+  server.listen(port, () => say({ message: `${name} listens on ${(server.address() as AddressInfo).port}.` }))
   // Finish what is on its way, then stop.
   for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => { server.close(() => process.exit(0)); server.closeIdleConnections() })
 }

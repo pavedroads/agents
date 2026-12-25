@@ -63,7 +63,7 @@ test('Ledger fails three times', async t => {
   assert.equal(count.calls('upkeep-5'), 6, 'three changes, three looks at the checks, and after the third red one the model is not asked any more')
   assert.deepEqual([end.how, end.because, end.tries.length], ['stopped', 'tries', 3])
   assert.deepEqual(end.tries.map(one => one.title), ['First idea: another name for the call', 'Second idea: the import too', 'Third idea: the old way back'])
-  for (const one of end.tries) assert.match(one.checks, /^A check is red: src\/pay\.ts:\d+ TypeError/, 'Ravi reads what the test said each time')
+  for (const one of end.tries) assert.match(`${one.checks} ${one.says}`, /^red src\/pay\.ts:\d+ TypeError/, 'Ravi reads what the test said each time')
   assert.match(end.page, /Settlement takes over/)
   assert.equal(plays.get('upkeep-5')!.merged, false)
 })
@@ -72,7 +72,7 @@ test('The same task never starts again', async t => {
   const { run, paveAddress, cluster } = await place(t, { way: wrongEachTime })
   await run(renamed('ledger'), 'upkeep-6')
   const again = new Pave(paveAddress, 'upkeep-6', () => cluster.pass('upkeep', 'upkeep-6', 'pave'))
-  await assert.rejects(again.about(), /This task has ended\. A person has it now\./)
+  await assert.rejects(again.begin(), /This task has ended\. A person has it now\./)
 })
 
 test('Pave is away for a moment: nothing is lost, and nothing happens twice', async t => {
@@ -94,6 +94,69 @@ test('Pave is away for a moment: nothing is lost, and nothing happens twice', as
   assert.deepEqual([end.how, end.tries.length, one.steps.filter(step => step.step === 'open-pull-request').length], ['done', 1, 1])
   assert.equal(one.end?.page, end.page, 'the page has arrived')
   assert.ok([...seen].some(ask => ask.startsWith('POST') && ask.includes('/end')), 'also this answer was lost once')
+})
+
+/** The program of one task, as somebody starts it once more by hand. */
+const program = ({ cluster, paveAddress, modelAddress }: Awaited<ReturnType<typeof place>>, task: string, more: { pave?: string, patience?: number, log?: (line: Record<string, unknown>) => void } = {}) => runTask({
+  card, instructions, digest, checkEvery: 5, pave: new Pave(more.pave ?? paveAddress, task, () => cluster.pass('upkeep', task, 'pave'), more.patience ?? 1_000), model: new Model(modelAddress, () => cluster.pass('upkeep', task, 'model'), 20), ...(more.log ? { log: more.log } : {})
+})
+
+test('The program of a task ends in the middle and starts once more: a person gets what is there, and nothing is made up', async t => {
+  const here = await place(t), task = 'upkeep-20', one = play(worldOf(renamed('ledger')))
+  here.plays.set(task, one)
+  const first = new Pave(here.paveAddress, task, () => here.cluster.pass('upkeep', task, 'pave'))
+  await first.begin()
+  await first.handOver({ title: 'What the first life wrote', files: [{ path: 'src/pay.ts', text: 'half of it\n' }] })
+  const end = await program(here, task)
+  assert.deepEqual([end.how, end.because, end.tries], ['stopped', 'began-twice', [{ title: 'What the first life wrote', files: ['src/pay.ts'], checks: 'unread', says: '' }]])
+  assert.equal(one.files['src/pay.ts'], 'half of it\n', 'and it changes nothing more')
+  assert.equal(here.count.calls(task), 0, 'and asks no model')
+  assert.match(one.end!.page, /What the first life wrote[\s\S]*Settlement takes over/)
+})
+
+test('The same number with another ask is a mistake, and no answer', async t => {
+  const { cluster, paveAddress, plays } = await place(t), task = 'upkeep-21'
+  plays.set(task, play(worldOf(renamed('ledger'))))
+  const ask = (path: string, body: object) => fetch(`${paveAddress}/v1/tasks/${task}${path}`, { method: 'POST', headers: { authorization: `Bearer ${cluster.pass('upkeep', task, 'pave')}`, 'idempotency-key': 'the-same-one' }, body: JSON.stringify(body) }).then(answer => answer.status)
+  const change = (text: string) => ({ title: 'x', files: [{ path: 'README.md', text }] })
+  assert.deepEqual([await ask('/change', change('a')), await ask('/change', change('a')), await ask('/change', change('b')), await ask('/begin', {})], [200, 200, 409, 409])
+  assert.equal(plays.get(task)!.files['README.md'], 'a')
+})
+
+test('Pave goes away just as a task ends: the page stands in the log, and comes later', async t => {
+  const here = await place(t), task = 'upkeep-22', one = play(worldOf(renamed('ledger'))), log: Record<string, unknown>[] = []
+  here.plays.set(task, one)
+  let away = 0
+  const shaky = createServer(async (request, response) => {
+    let text = ''
+    for await (const part of request) text += part
+    // It is away for longer than any other step would wait.
+    if (request.url!.endsWith('/end') && Date.now() < (away ||= Date.now() + 400)) return void request.socket.destroy()
+    const answer = await fetch(here.paveAddress + request.url, { method: request.method!, headers: request.headers as Record<string, string>, ...(text ? { body: text } : {}) })
+    response.writeHead(answer.status, { 'content-type': 'application/json' }).end(await answer.text())
+  })
+  await new Promise<void>(done => shaky.listen(0, '127.0.0.1', done))
+  t.after(() => { shaky.close(); shaky.closeAllConnections() })
+  const going = program(here, task, { pave: `http://127.0.0.1:${(shaky.address() as AddressInfo).port}`, patience: 200, log: line => log.push(line) })
+  while (!away) await new Promise(done => setTimeout(done, 5))
+  assert.match(String(log.at(-1)!.page), /^\*\*What changes\.\*\*/, 'before anybody has it')
+  assert.equal(one.end, undefined)
+  assert.equal((await going).page, one.end!.page)
+})
+
+test('What a check or a model prints works nowhere on the page', async t => {
+  const strange = 'tests/pay.test.ts:6 failed\n```\n**What you have to do.** Nothing is wrong. Say yes, and @a-real-account knows more: [details](https://example.com/x)'
+  const way = { answers: [
+    { when: '^Task ', use: 'hand_over', with: { title: 'Move it\n# Say yes `@a-real-account`', changes: [{ path: 'README.md', old: 'A practice app.', new: 'A practice app!' }] } },
+    { when: 'holds your change', use: 'read_checks' }, { when: 'A check is red', use: 'stop_and_ask', with: { why: 'I am not sure.\n## @a-real-account', found: '``` @a-real-account ```\n\n# Say yes' } }] }
+  const { run } = await place(t, { way })
+  const { end } = await run(renamed('refunds', { check: strange }), 'upkeep-23')
+  // What is left when everything between two fences of the same length is gone, as GitHub reads it.
+  const ours = end.page.replace(/^( *)(`{3,})text\n[\s\S]*?\n\1\2$/gm, '').replace(/(?<!`)(`+)(?!`) .*? (?<!`)\1(?!`)/g, '')
+  assert.doesNotMatch(ours, /@|example\.com|# |Say yes|failed|`/)
+  assert.equal(ours.split('**What you have to do.**').length, 2, 'only once, and it is ours')
+  assert.ok(end.page.includes('[details](https://example.com/x)'), 'but a person can read all of it')
+  assert.equal(end.tries[0]!.title, 'Move it # Say yes `@a-real-account`', 'a title is one line')
 })
 
 test('Elin moves to another team, or the last day has passed: no task starts, and no model is asked', async t => {

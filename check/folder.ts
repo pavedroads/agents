@@ -41,21 +41,21 @@ export function checkModels(list: Record<string, Model>, text: string): Remark[]
 /** partners: the files of guardrails/partners by name, when the caller has them. */
 export function checkFolder(root: string, folder: string, today: string, partners?: Record<string, Partner>): { agent?: Agent, remarks: Remark[] } {
   const file = `${folder}/agent.yaml`
-  const { card, remarks } = checkCard(file, readFileSync(join(root, file), 'utf8'), today)
+  const written = readFileSync(join(root, file), 'utf8'), { card, remarks } = checkCard(file, written, today)
   if (!card) return { remarks }
-  const say = (where: string, message: string) => { remarks.push({ file: where, line: 1, message }) }
+  const say = (where: string, message: string, key = '') => { remarks.push({ file: where, line: Math.max(1, written.split('\n').findIndex(line => key && line.trimStart().startsWith(`${key}:`)) + 1), message }) }
 
   const model = models[card.model.name]
   if (!model) say('model/models.yaml', `${card.model.name} does not stand here, so nobody can count what it costs. Add a line with its price.`)
-  else if (model.partner !== card.model.partner) say(file, `partner: ${card.model.name} comes from ${model.partner}.`)
+  else if (model.partner !== card.model.partner) say(file, `partner: ${card.model.name} comes from ${model.partner}.`, 'partner')
   const closed = partners && whyClosed(card, partners[card.model.partner], today)
-  if (closed) say(file, closed)
+  if (closed) say(file, closed, 'partner')
 
   const { tests, remarks: wrong } = readTests(root, folder, today)
   remarks.push(...wrong)
   const versions = existsSync(join(root, folder, 'instructions')) ? readdirSync(join(root, folder, 'instructions')) : []
   if (!versions.includes(`${card.model.instructions}.md`)) {
-    say(file, `There is no ${folder}/instructions/${card.model.instructions}.md.`)
+    say(file, `There is no ${folder}/instructions/${card.model.instructions}.md.`, 'instructions')
     return { remarks }
   }
   const text = (version: string) => readFileSync(join(root, folder, 'instructions', `${version}.md`), 'utf8')

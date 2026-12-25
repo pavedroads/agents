@@ -26,7 +26,7 @@ type Edit = { path?: unknown, old?: unknown, new?: unknown }
 const mostCalls = 200
 
 export async function runTask({ card, instructions, digest, pave, model, checkEvery = 10_000, log = () => {} }: Run): Promise<End> {
-  const start = Date.now(), limits = { tries: Number(card.limits.tries), time: milliseconds(card.limits.time) }
+  const limits = { tries: Number(card.limits.tries), time: milliseconds(card.limits.time) }
   const over = new AbortController()
   const timer = setTimeout(() => over.abort(new OutOfTime()), limits.time)
   const { signal } = over
@@ -44,7 +44,7 @@ export async function runTask({ card, instructions, digest, pave, model, checkEv
       unread = false
       green = checks.state === 'green'
       const last = tries.at(-1)
-      if (last) last.checks = green ? 'Every check passes.' : `A check is red: ${(checks.says ?? '').slice(0, 2000)}`
+      if (last) Object.assign(last, green ? { checks: 'green', says: '' } : { checks: 'red', says: (checks.says ?? '').slice(0, 2000) })
       if (!green && tries.length >= limits.tries) throw new Ended('stopped', 'tries', `All ${limits.tries} tries are used up, and a check is still red.`)
       return checksText(checks)
     }
@@ -66,8 +66,9 @@ export async function runTask({ card, instructions, digest, pave, model, checkEv
       files.set(path, (now ?? '').replace(old, () => next))
     }
     const changed: Change[] = [...files].map(([path, text]) => ({ path, text: text.trim() ? text : null }))
-    const { pullRequest } = await pave.handOver({ title: input.title.trim().slice(0, 200), files: changed }, signal)
-    tries.push({ title: input.title.trim().slice(0, 200), files: [...files.keys()], checks: 'Nobody has read the checks.' })
+    const title = input.title.replace(/\s+/g, ' ').trim().slice(0, 200)
+    const { pullRequest } = await pave.handOver({ title, files: changed }, signal)
+    tries.push({ title, files: [...files.keys()], checks: 'unread', says: '' })
     green = false
     unread = true
     return `Pull request ${pullRequest} holds your change. This was try ${tries.length} of ${limits.tries}. Read the checks now.`
@@ -133,7 +134,12 @@ export async function runTask({ card, instructions, digest, pave, model, checkEv
 
   let ended: Ended
   try {
-    task = await pave.about(signal)
+    task = await pave.begin(signal)
+    if (task.before) {
+      // Something ended this program in the middle, and it runs once more. It doesn't know what it was thinking, so it only hands over what is there.
+      tries.push(...task.before)
+      throw new Ended('stopped', 'began-twice', 'The program of this task ended in the middle, and a task never starts again by itself.')
+    }
     ended = await work()
   } catch (error) {
     if (error instanceof Ended) ended = error
@@ -142,13 +148,14 @@ export async function runTask({ card, instructions, digest, pave, model, checkEv
     else if (error instanceof NoAnswer) ended = new Ended('stopped', 'model', error.message)
     else if (error instanceof No && task === undefined) throw error      // it never began: nothing to hand over
     else if (error instanceof No) ended = new Ended('stopped', 'refused', error.message)
-    else throw error
+    else if (task === undefined) throw error
+    else ended = new Ended('stopped', 'broken', `The program of this task broke: ${error instanceof Error ? error.message : 'nobody knows why'}.`)
   } finally { clearTimeout(timer) }
 
   const cost = await model.cost()
   const facts = {
     how: ended.how, because: ended.because, says: ended.message, tries, found: [...found], cost: cost.pounds,
-    minutes: Math.max(1, Math.ceil((Date.now() - start) / 60_000)), model: card.model.name, instructions: card.model.instructions, digest, standIn: models[card.model.name]?.standIn === true, agent: card.name, lead: card.lead
+    minutes: Math.max(1, Math.ceil((Date.now() - Date.parse(task!.began)) / 60_000)), model: card.model.name, instructions: card.model.instructions, digest, standIn: models[card.model.name]?.standIn === true, agent: card.name, lead: card.lead
   } satisfies Omit<End, 'page'>
   const end: End = { ...facts, page: pageText(task!, facts, ended.message) }
   if (end.how === 'done') {
@@ -159,7 +166,8 @@ export async function runTask({ card, instructions, digest, pave, model, checkEv
       log({ step: 'merge', no: error.message })
     }
   }
+  // First into the log: whatever happens to Pave or to us now, the page is not lost.
+  log({ step: 'end', ...end })
   await pave.end(end)
-  log({ step: 'end', how: end.how, because: end.because, cost: end.cost, minutes: end.minutes })
   return end
 }

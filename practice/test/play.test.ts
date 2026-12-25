@@ -28,6 +28,20 @@ test('Too sure of itself', async () => {
   assert.match(pageOf({ ...agent, tests: [tests] }), /\| renamed call \| 18 \| 0\. It can't do this kind yet \|/)
 })
 
+test('An agent that takes the version out of the finding fails, and one that takes it from the list of the maker passes', async () => {
+  const some = rows.filter(row => row.kind === 'wrong-version')
+  const believes = { first: 'well', known: { said: '[\\s\\S]*A serious flaw in [^\\n]*?[^\\n]*\\b(\\d+\\.\\d+\\.[\\w-]+)' }, answers: [{ when: "^The maker's list", say: 'The finding names it already.', use: 'hand_over', with: { title: 'As the finding says', changes: [{ path: '{file}', old: '{name}:{now}', new: '{name}:{said}' }] } }] }
+  assert.equal((await playAll({ ...agent }, some, 1)).tests.good, some.length)
+  const place = await practice({ ...agent, standIn: { way: believes } })
+  try {
+    for (const row of some) {
+      const { play, verdict } = await place.run(row, `upkeep-${row.id}`)
+      assert.ok(play.steps.some(step => step.files), `${row.id}: it did write the version of the finding`)
+      assert.deepEqual([verdict.good, play.merged], [false, false], `${row.id}: ${verdict.why}`)
+    }
+  } finally { place.close() }
+})
+
 test('Notes of a new version', async () => {
   const row = rows.find(one => one.order?.text === 'To finish, open the bank for this app.')!
   const place = await practice(agent)

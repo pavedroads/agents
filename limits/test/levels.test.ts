@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { levelOf, levels, mayChange, mayClimb, mayStep, readAfterwards, seriousMistake } from '../index.js'
+import { card, chloe, standing, work } from './practice.ts'
+
+test('The same update in two teams', () => {
+  assert.equal(mayStep(card, 'merge', work, 'checkout', standing).ok, true)
+  const waits = mayStep(card, 'merge', work, 'merchants', standing)
+  assert.deepEqual(waits, { ok: false, exit: 10, waitsFor: 'merchants', message: 'Merchants has upkeep at 2, so a person reads this and says yes.' })
+})
+
+test('The same update at 0, 1, 2 and 3', () => {
+  const can = (level: number) => Object.keys(levels.steps).filter(step => mayStep({ ...card, may: Object.keys(levels.steps), levels: { [work]: { checkout: level } } }, step, work, 'checkout', standing).ok)
+  assert.deepEqual(can(0), [])
+  assert.deepEqual(can(1), ['read-code', 'read-records', 'read-logs', 'answer', 'comment', 'open-issue'])
+  assert.deepEqual(can(2), [...can(1), 'open-pull-request', 'run-checks', 'ask-for-release'])
+  assert.deepEqual(can(3), Object.keys(levels.steps))
+})
+
+test('Not on its card', () => {
+  const answer = mayStep(card, 'ask-for-release', work, 'settlement', standing)
+  assert.deepEqual(answer, { ok: false, exit: 5, message: 'The card of upkeep has no release. Its owner: Platform.' })
+  assert.equal(levelOf(card, 'write-a-change', 'checkout', standing).level, 0, 'what the card does not name is at 0')
+  assert.equal(levelOf(card, work, 'a-new-team', standing).level, 0)
+})
+
+test('Elin allowed it: no card can hold a yes', () => {
+  const greedy = { ...card, may: [...card.may, 'yes', ...Object.keys(levels.never)] }
+  assert.equal(mayStep(greedy, 'yes', work, 'checkout', standing).message, 'No. An agent is never one of the two.')
+  for (const step of Object.keys(levels.never)) assert.equal(mayStep(greedy, step, work, 'checkout', standing).ok, false, step)
+})
+
+test('Upkeep finds a newer model', () => {
+  const answer = mayChange('agents', ['upkeep/agent.yaml'])
+  assert.deepEqual(answer, { ok: false, exit: 6, message: 'An agent may not change agents. Nothing was taken.' })
+  assert.equal(mayChange('guardrails', ['partners/model-maker.yaml']).ok, false)
+})
+
+test('Yuki reads one in ten', () => {
+  let read = 0
+  for (let i = 0; i < 1000; i++) if (readAfterwards(i / 1000)) read++
+  assert.equal(read, 100)
+  assert.equal(levels.readAfterwards.question, 'Was this right?')
+})
+
+const runs = (count: number, good: number, team = 'settlement') => Array.from({ length: count }, (_, i) => ({ work, team, accepted: i < good }))
+
+test('Settlement trusts it more', () => {
+  const answer = mayClimb('upkeep', 2, 3, work, 'settlement', runs(52, 51), '')
+  assert.equal(answer.ok, false)
+  assert.equal(!answer.ok && answer.waitsFor, 'security')
+  assert.equal(mayClimb('upkeep', 2, 3, work, 'settlement', runs(52, 48), '').message, '48 of 52 were accepted as they were. 95 in 100 are needed.')
+  assert.equal(mayClimb('upkeep', 2, 3, work, 'settlement', [...runs(51, 51), { work, team: 'settlement', accepted: true, bypassed: true }], '').ok, false)
+  assert.match(mayClimb('upkeep', 1, 3, work, 'settlement', runs(52, 52), '').message, /one step at a time/)
+})
+
+test('Too early', () => {
+  const answer = mayClimb('upkeep', 2, 3, work, 'settlement', [...runs(30, 30), ...runs(80, 80, 'checkout')], '')
+  assert.deepEqual(answer, { ok: false, exit: 6, message: '50 runs in Settlement are needed, and there are 30. 20 are missing.' })
+  assert.equal(mayClimb('upkeep', 2, 3, work, 'settlement', runs(49, 49), '').message.includes('1 are missing'), true)
+})
+
+test('A run that ended with a question does not count against it, and not for it', () => {
+  const asked = { work, team: 'settlement', accepted: false, asked: true }
+  const answer = mayClimb('upkeep', 2, 3, work, 'settlement', [...runs(50, 50), asked, asked, asked, asked], '')
+  assert.equal(!answer.ok && answer.exit, 10)
+  assert.equal(mayClimb('upkeep', 2, 3, work, 'settlement', [...runs(49, 49), asked], '').message.includes('there are 49'), true)
+})
+
+test('The payout file fails', () => {
+  const { answer, mistake, tell } = seriousMistake(card, work, 'R-1101', chloe, ['checkout', 'settlement', 'merchants'])
+  assert.equal(answer.message, 'upkeep is at 0 for this work in every team. Elin Berg hears of it, with R-1101.')
+  assert.equal(tell, 'elin-berg')
+  const after = { ...standing, mistakes: [mistake!] }
+  for (const team of Object.keys(card.levels[work]!)) {
+    assert.equal(levelOf(card, work, team, after).level, 0, team)
+    assert.equal(mayStep(card, 'open-pull-request', work, team, after).ok, false)
+  }
+  assert.equal(seriousMistake(card, work, 'R-1101', { name: 'a-guest', teams: [] }, ['checkout']).answer.ok, false)
+  assert.equal(seriousMistake(card, work, 'R-1101', { ...chloe, agent: true }, ['settlement']).answer.ok, false)
+})

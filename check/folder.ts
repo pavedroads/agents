@@ -1,0 +1,55 @@
+// What this repository promises beside the form of a card: instructions that never change once used, tests, results and the page of each agent.
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { models, whyClosed } from '../limits/index.js'
+import type { Card, Tests } from '../limits/level.js'
+import type { Partner } from '../limits/partner.js'
+import { checkCard, type Remark } from './card.ts'
+import { pageOf } from './page.ts'
+
+export const digestOf = (text: string) => `sha256:${createHash('sha256').update(text).digest('hex')}`
+
+export type Agent = { folder: string, card: Card, instructions: string, digest: string, tests: Tests[] }
+
+/** Every folder with an agent.yaml is an agent. */
+export const agentsIn = (root: string) => readdirSync(root, { withFileTypes: true })
+  .filter(entry => entry.isDirectory() && existsSync(join(root, entry.name, 'agent.yaml'))).map(entry => entry.name).sort()
+
+export function readTests(root: string, agent: string): Tests[] {
+  const folder = join(root, agent, 'tests/results')
+  if (!existsSync(folder)) return []
+  return readdirSync(folder).filter(file => file.endsWith('.json')).sort().map(file => JSON.parse(readFileSync(join(folder, file), 'utf8')) as Tests)
+}
+
+/** partners: the files of guardrails/partners by name, when the caller has them. */
+export function checkFolder(root: string, folder: string, today: string, partners?: Record<string, Partner>): { agent?: Agent, remarks: Remark[] } {
+  const file = `${folder}/agent.yaml`
+  const { card, remarks } = checkCard(file, readFileSync(join(root, file), 'utf8'))
+  if (!card) return { remarks }
+  const say = (where: string, message: string) => { remarks.push({ file: where, line: 1, message }) }
+  if (card.name !== folder) say(file, `name: write ${folder}, the name of its folder.`)
+
+  const model = models[card.model.name]
+  if (!model) say('model/models.yaml', `${card.model.name} does not stand here, so nobody can count what it costs. Add a line with its price.`)
+  else if (model.partner !== card.model.partner) say(file, `partner: ${card.model.name} comes from ${model.partner}.`)
+  const closed = partners && whyClosed(card, partners[card.model.partner], today)
+  if (closed) say(file, closed)
+
+  const tests = readTests(root, folder)
+  const versions = existsSync(join(root, folder, 'instructions')) ? readdirSync(join(root, folder, 'instructions')) : []
+  if (!versions.includes(`${card.model.instructions}.md`)) {
+    say(file, `There is no ${folder}/instructions/${card.model.instructions}.md.`)
+    return { remarks }
+  }
+  const text = (version: string) => readFileSync(join(root, folder, 'instructions', `${version}.md`), 'utf8')
+  for (const [version, digest] of new Map(tests.map(test => [test.instructions, test.digest]))) {
+    const place = `${folder}/instructions/${version}.md`
+    if (!versions.includes(`${version}.md`)) say(place, `${version} was used, so it stays here.`)
+    else if (digestOf(text(version)) !== digest) say(place, `${version} was used, so it never changes. Write the next version.`)
+  }
+  const agent = { folder, card, instructions: text(card.model.instructions), digest: digestOf(text(card.model.instructions)), tests }
+  const page = join(root, folder, 'README.md')
+  if (!existsSync(page) || readFileSync(page, 'utf8') !== pageOf(agent)) say(`${folder}/README.md`, 'This page is not current. Run: npm run check -- --write')
+  return { agent, remarks }
+}

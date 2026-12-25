@@ -2,7 +2,7 @@
 # because nobody could count what it costs.
 #
 # Prices are pounds for a million tokens: what it reads, what it reads again from a store, what it writes.
-# A new model: add a line, open its maker to the agent (pave partner request), and name both on the card.
+# A new model: add a line, let Security open its maker to the agent (a pull request in guardrails/partners), and name both on the card.
 
 stand-in-1:
   partner: model-maker

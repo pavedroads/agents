@@ -30,7 +30,7 @@ never:
   shell: a shell
   live: putting something live
 
-# Where an agent may work: in every app, and in these repositories of the platform. Every other one is closed, also a new one.
+# Where an agent may work: in the repository of every app, such as app-api-payments, and in these of the platform. Every other one is closed, also a new one.
 # So agents, guardrails and org stay closed, because the limits stand there, and deployments, because it decides what runs.
 worksIn: [apps, clusters, golden-paths, handbook, images, pave, porthos, specs, workflows]
 

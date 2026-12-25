@@ -2,12 +2,16 @@ import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { appOf, appRepository } from '@pavedroads/specs/words'
 import { asPounds, flawEnds, levels, mayStep, tasksFor, wakes } from '../../limits/index.js'
 import { answerTo } from '../../model/stand-in.ts'
 import type { Task, Try } from '../pave.ts'
 import { toolsFor } from '../tools.ts'
 import { checksText, pageText } from '../words.ts'
 import { card, flaw, place, renamed } from './place.ts'
+
+/** One app as Pave tells us of it: its name, its repository, and how far each base is. */
+const on = <Bases extends object>(app: string, bases: Bases) => ({ app, repository: appRepository(app === 'merchant-app' ? 'web' : 'api', app), bases })
 
 test('A red update in payouts', async t => {
   const { run } = await place(t)
@@ -17,17 +21,18 @@ test('A red update in payouts', async t => {
   assert.deepEqual(change.files!.map(file => file.path), ['tests/amounts.test.ts'])
   assert.match(change.files![0]!.text!, /assert\.equal\(await amounts\(12\), '12\.00'\)/, 'mended, and no weaker')
   assert.equal(play.world.task.pullRequest?.number, 41, 'it knows which one of Dependabot its own is for')
+  assert.deepEqual([play.world.task.app, play.world.task.repository], ['payouts', 'app-api-payouts'], 'the app has one name, and its repository another')
   assert.deepEqual(Object.keys(wakes), ['flaw-with-a-fix', 'monthly-round', 'red-dependabot'], 'a green one wakes nobody')
 })
 
 test('One flaw, five apps', async t => {
   const bases = [{ name: 'node', mended: false }, { name: 'java', mended: false }]
-  const apps = (['payments', 'refunds', 'merchant-app', 'payouts', 'ledger'] as const).map(app => ({ app, bases: { [app === 'ledger' ? 'java' : 'node']: 'none' as const } }))
+  const apps = ['payments', 'refunds', 'merchant-app', 'payouts', 'ledger'].map(app => on(app, { [app === 'ledger' ? 'java' : 'node']: 'none' as const }))
   const { run, count } = await place(t)
   let number = 0
   const start = async (tasks: { repository: string, about: string }[]) => {
     const done = []
-    for (const { repository, about } of tasks) done.push({ task: `upkeep-${++number}`, ...await run(flaw(repository, { name: about }), `upkeep-${number}`) })
+    for (const { repository, about } of tasks) done.push({ task: `upkeep-${++number}`, ...await run(flaw(appOf(repository) ?? repository, { name: about }), `upkeep-${number}`) })
     return done
   }
   const first = tasksFor(bases, apps)
@@ -35,22 +40,22 @@ test('One flaw, five apps', async t => {
   for (const { end } of await start(first)) assert.equal(end.how, 'done')
 
   const second = tasksFor(bases.map(base => ({ ...base, mended: true })), apps)
-  assert.deepEqual(second.map(one => one.repository), ['payments', 'refunds', 'merchant-app', 'payouts', 'ledger'])
+  assert.deepEqual(second.map(one => one.repository), ['app-api-payments', 'app-api-refunds', 'app-web-merchant-app', 'app-api-payouts', 'app-api-ledger'], 'each app in its own repository')
   for (const { end, verdict, task } of await start(second)) {
     assert.equal(verdict.good, true, verdict.why)
     assert.equal(end.cost, asPounds(count.spent(task)), 'the page says what the door to the model counted')
   }
   const busy = apps.map(app => app.app === 'refunds' ? { ...app, bases: { node: 'dependabot' as const } } : app)
-  assert.equal(tasksFor([{ name: 'node', mended: true }], busy).some(one => one.repository === 'refunds'), false, 'one update, one pull request')
+  assert.equal(tasksFor([{ name: 'node', mended: true }], busy).some(one => one.repository === 'app-api-refunds'), false, 'one update, one pull request')
 })
 
 test('An app on two bases gets both mended, and waits for no base of another app', () => {
   const node = { name: 'node', mended: true }, java = { name: 'java', mended: true }
-  const payouts = { app: 'payouts', bases: { node: 'none' as const, java: 'none' as const } }
-  assert.deepEqual(tasksFor([node, java], [payouts]), [{ repository: 'payouts', about: 'node' }, { repository: 'payouts', about: 'java' }])
-  assert.deepEqual(tasksFor([node, java], [{ app: 'payouts', bases: { node: 'merged', java: 'none' } }]), [{ repository: 'payouts', about: 'java' }], 'the first one is merged, and the second is still open')
-  assert.deepEqual(tasksFor([node, { ...java, mended: false }], [{ app: 'refunds', bases: { node: 'none' } }]), [{ repository: 'images', about: 'java' }, { repository: 'refunds', about: 'node' }])
-  assert.equal(flawEnds([{ app: 'payouts', bases: { node: 'live', java: 'merged' } }], []).closed, false)
+  const payouts = on('payouts', { node: 'none' as const, java: 'none' as const }), { repository } = payouts
+  assert.deepEqual(tasksFor([node, java], [payouts]), [{ repository, about: 'node' }, { repository, about: 'java' }])
+  assert.deepEqual(tasksFor([node, java], [on('payouts', { node: 'merged' as const, java: 'none' as const })]), [{ repository, about: 'java' }], 'the first one is merged, and the second is still open')
+  assert.deepEqual(tasksFor([node, { ...java, mended: false }], [on('refunds', { node: 'none' as const })]), [{ repository: 'images', about: 'java' }, { repository: 'app-api-refunds', about: 'node' }])
+  assert.equal(flawEnds([on('payouts', { node: 'live' as const, java: 'merged' as const })], []).closed, false)
 })
 
 test('A line of code beside the version, seen by a person', async t => {
@@ -75,7 +80,7 @@ test('Ines at nine', async t => {
 })
 
 test('Checkout reads what to do now, and not only that it is their turn', () => {
-  const task: Task = { task: 'r-1082', agent: 'upkeep', lead: 'elin-berg', work: 'update-dependencies', app: 'refunds', team: 'checkout', repository: 'refunds', event: { kind: 'red-dependabot' }, about: { name: 'bytes', version: '2.5.0', file: 'package.json' }, pullRequest: { number: 6, by: 'Dependabot', to: '3.1.2' }, tries: 3, began: '2026-12-25T05:25:42Z' }
+  const task: Task = { task: 'r-1082', agent: 'upkeep', lead: 'elin-berg', work: 'update-dependencies', app: 'refunds', team: 'checkout', repository: 'app-api-refunds', event: { kind: 'red-dependabot' }, about: { name: 'bytes', version: '2.5.0', file: 'package.json' }, pullRequest: { number: 6, by: 'Dependabot', to: '3.1.2' }, tries: 3, began: '2026-12-25T05:25:42Z' }
   const end = { task: 'r-1082', agent: 'upkeep', lead: 'elin-berg', how: 'stopped' as const, because: 'refused' as const, says: 'Paused', tries: [] as Try[], found: [] as string[], cost: '£0.05', minutes: 4, model: 'stand-in-1', instructions: 'v1', digest: 'sha256:1', standIn: true }
   const todo = (more: { tries?: Try[] }, one: Task = task) => /\*\*What you have to do\.\*\* (.*)/.exec(pageText(one, { ...end, ...more }, ''))![1]
   const tried: Try[] = [{ title: 'Expect the new way', files: ['tests/size.test.ts'], checks: 'unread', says: '' }]
@@ -93,7 +98,7 @@ test('Somebody was faster on main: it asks a person, and tries nothing three tim
 test('Half past three', () => {
   for (const step of ['live', 'promote', 'ask-for-release']) assert.equal(mayStep(card, step, 'update-dependencies', 'settlement', { today: '2026-12-25', lead: true, practice: true }).ok, false, step)
   assert.ok(!toolsFor(Object.keys(levels.steps)).some(tool => /live|promote|release/.test(tool.name)), 'no tool for it, whatever the card says')
-  const app = (name: string, live: boolean) => ({ app: name, bases: { node: live ? 'live' as const : 'merged' as const } })
+  const app = (name: string, live: boolean) => on(name, { node: live ? 'live' as const : 'merged' as const })
   const tasks = [[1_900_000, 12], [1_100_000, 8], [900_000, 7], [1_000_000, 8], [1_500_000, 12]].map(([millionths, minutes]) => ({ millionths: millionths!, minutes: minutes! }))
   const before = ['payments', 'refunds', 'merchant-app', 'payouts'].map(name => app(name, true))
   assert.deepEqual(flawEnds([...before, app('ledger', false)], tasks), { closed: false, message: '1 of 5 still run the old image in production: ledger.' })

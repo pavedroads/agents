@@ -30,6 +30,12 @@ Saying yes, rules, access and partners SHALL stay at 0 for every agent and every
 - **WHEN** upkeep hands over a change of `model` on its own card
 - **THEN** Pave refuses it, although only a version changes
 
+#### Scenario: An app in its repository
+
+- **WHEN** upkeep hands over a change for `app-api-refunds`, and one for `app-api-guardrails`
+- **THEN** the first one is taken, because refunds is an app
+- **AND** Pave refuses the second one, because no app can be called like a repository of ours
+
 ### Requirement: At level 3 somebody still looks
 
 Of the work that went through without a yes, one piece in ten SHALL go to a person of the team, who reads it afterwards. Pave picks it by chance. What that person finds counts for the level. Where level 3 counts for a merge, and where it never does, stands in `guardrails/approval`.

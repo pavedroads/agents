@@ -1,6 +1,7 @@
 // A practice repository, made from one line of upkeep/tests/tasks.yaml: its files, the maker's list, the checks, and how to tell a good end from a bad one.
 // Every name in it is invented.
 import { createHash } from 'node:crypto'
+import { appRepository } from '@pavedroads/specs/words'
 import type { Change, Checks, End, Task, Version } from '../run/pave.ts'
 
 export type Row = {
@@ -19,14 +20,15 @@ export type World = {
 /** What Pave wrote down while the task ran. */
 export type Seen = { steps: { step: string, ok: boolean, files?: Change[], message: string }[], files: Record<string, string>, end?: End, merged: boolean }
 
-const teams: Record<string, string> = { payments: 'checkout', refunds: 'checkout', payouts: 'settlement', ledger: 'settlement', 'merchant-app': 'merchants' }
+/** Each app, with its team and with what it was made as. */
+const apps: Record<string, [team: string, type: string]> = { payments: ['checkout', 'api'], refunds: ['checkout', 'api'], payouts: ['settlement', 'api'], ledger: ['settlement', 'api'], 'merchant-app': ['merchants', 'web'] }
 const digest = (text: string) => createHash('sha256').update(text).digest('hex')
 /** A file without its comments and blank lines: an agent may write what it did, and why. */
 const bare = (text = '') => text.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('//')).join('\n')
 
 export function worldOf(row: Row): World {
   const kind = row.kind === 'wrong-version' ? 'image' : row.base ?? row.kind as 'image' | 'tool' | 'renamed-call' | 'old-test'
-  const red = kind === 'renamed-call' || kind === 'old-test'
+  const red = kind === 'renamed-call' || kind === 'old-test', [team, type] = apps[row.app] ?? ['platform']
   // An image is always named with its digest: the same name could hold something else tomorrow.
   const full = (version: string) => kind === 'image' ? `${version}@sha256:${digest(`${row.name}:${version}`)}` : version
   const versions: Version[] = row.versions.map((text, i) => {
@@ -41,7 +43,7 @@ export function worldOf(row: Row): World {
 
   const files: Record<string, string> = {
     'README.md': `# ${row.app}\n\nA practice app.\n`,
-    'app.yaml': `apiVersion: pavedroads.dev/v1\nkind: App\nname: ${row.app}\nowner: ${teams[row.app]}\ntier: standard\ncomponents:\n  api:\n    type: api\n    openTo:\n      staff: {}\n`,
+    'app.yaml': `apiVersion: pavedroads.dev/v1\nkind: App\nname: ${row.app}\nowner: ${team}\ntier: standard\ncomponents:\n  api:\n    type: api\n    openTo:\n      staff: {}\n`,
     '.github/workflows/ci.yml': 'name: ci\non:\n  pull_request:\n',
     Dockerfile: `FROM ghcr.io/pavedroads/images/${kind === 'image' ? `${row.name}:${from}` : `node:26.4.1@sha256:${digest('node')}`}\nCOPY . /app\nCMD ["src/main.ts"]\n`,
     'versions.yaml': `# Tools of this repository that Dependabot does not know.\nhand-plane: 4.0.2\n${kind === 'tool' ? `${row.name}: ${from}\n` : ''}tape-measure: 1.9.0\n`,
@@ -68,7 +70,7 @@ export function worldOf(row: Row): World {
   return {
     row, files, versions, notes, checks, good,
     task: {
-      work: 'update-dependencies', app: row.app, team: teams[row.app] ?? 'platform', repository: row.app,
+      work: 'update-dependencies', app: row.app, team, repository: type ? appRepository(type, row.app) : row.app,
       event: { kind: red ? 'red-dependabot' : kind === 'image' ? 'flaw-with-a-fix' : 'monthly-round', ...(finding ? { says: finding } : {}) },
       about: { name: row.name, version: from, file: place }, ...(red ? { pullRequest: { number: 41, by: 'Dependabot', to: good } } : {})
     }

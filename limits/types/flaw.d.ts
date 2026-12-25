@@ -5,6 +5,7 @@ export type Base = {
 export type Update = 'none' | 'dependabot' | 'agent' | 'merged' | 'live';
 export type App = {
     app: string;
+    repository: string;
     bases: Record<string, Update>;
 };
 export type Start = {
@@ -14,7 +15,7 @@ export type Start = {
 /**
  * @typedef {{ name: string, mended: boolean }} Base  mended: the new image is made, tested and signed
  * @typedef {'none' | 'dependabot' | 'agent' | 'merged' | 'live'} Update  who has opened a pull request, or how far it is. live: production runs the mended image
- * @typedef {{ app: string, bases: Record<string, Update> }} App  for each base with the flaw that this app stands on
+ * @typedef {{ app: string, repository: string, bases: Record<string, Update> }} App  repository: where its code lies, as org says it. bases: each one with the flaw that this app stands on
  * @typedef {{ repository: string, about: string }} Start
  */
 /**

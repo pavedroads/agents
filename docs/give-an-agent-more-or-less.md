@@ -20,7 +20,7 @@ From the next step of the agent the new level counts, for your team and for no o
 
 ## Less
 
-You need no proof for less. Write a smaller number, and go on with steps 4 and 5.
+You need no proof for less. Write a smaller number, type step 4, and open a pull request. One person from your own team who reads it is enough.
 
 Is it urgent? [Stop it](stop-an-agent.md) first. One person is enough.
 

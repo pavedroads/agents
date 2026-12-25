@@ -58,8 +58,9 @@ test('The time is over', async t => {
 })
 
 test('Ledger fails three times', async t => {
-  const { run, plays } = await place(t, { way: wrongEachTime })
+  const { run, plays, count } = await place(t, { way: wrongEachTime })
   const { end } = await run(renamed('ledger'), 'upkeep-5')
+  assert.equal(count.calls('upkeep-5'), 6, 'three changes, three looks at the checks, and after the third red one the model is not asked any more')
   assert.deepEqual([end.how, end.because, end.tries.length], ['stopped', 'tries', 3])
   assert.deepEqual(end.tries.map(one => one.title), ['First idea: another name for the call', 'Second idea: the import too', 'Third idea: the old way back'])
   for (const one of end.tries) assert.match(one.checks, /^A check is red: src\/pay\.ts:\d+ TypeError/, 'Ravi reads what the test said each time')

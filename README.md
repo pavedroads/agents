@@ -48,7 +48,7 @@ a key among its settings: none
 It got nothing that it could take away.
 ```
 
-This is Docker on your computer. The walls of our clusters are tried in [clusters](https://github.com/pavedroads/clusters).
+This is Docker on your computer. In a cluster every task looks at its own walls before it begins ([run/walls.ts](run/walls.ts)): one way that is open, and it does not begin. The place itself is in [clusters](https://github.com/pavedroads/clusters), in the folder `agents`.
 
 ## When there is a key
 

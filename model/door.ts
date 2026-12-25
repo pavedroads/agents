@@ -10,6 +10,7 @@ import { bodyOf, safely, type Log } from '../server.ts'
 import { priceStored, wrongPrice, type Count, type Usage } from './count.ts'
 import type { Bearer } from './pass.ts'
 import { NoWord, post } from './post.ts'
+import type { Tell } from './tell.ts'
 
 export type DoorSettings = {
   address: string                                  // where the model answers, without /v1/messages: a real one, or our stand-in
@@ -21,6 +22,7 @@ export type DoorSettings = {
   models?: Record<string, Model>
   today?: () => string
   patience?: number                                // milliseconds that a model may take for one answer
+  tell?: Tell                                      // says to Pave what a task has cost, before the task gets its answer
   log?: Log
 }
 
@@ -59,6 +61,7 @@ export function modelDoor(settings: DoorSettings): Server {
   /** The last call of each task, and how many tokens the model read for it. */
   const last = new Map<string, { digest: string, messages: number, read: number }>()
   const address = `${settings.address.replace(/\/+$/, '')}/v1/messages`
+  const tell = (task: string) => settings.tell?.(task, { millionths: Math.ceil(count.spent(task)), calls: count.calls(task) })
   const broken = { type: 'error', error: { type: 'api_error', message: 'Our door to the model has trouble of its own. Platform has to look.' } }
 
   return createServer(safely(async (request, response) => {
@@ -133,7 +136,8 @@ export function modelDoor(settings: DoorSettings): Server {
       if (!usage || !Number.isFinite(usage.input_tokens) || !Number.isFinite(usage.output_tokens)) return no(503, 'api_error', 'The model did not say what this answer cost. It counts as the most it can have cost.')
       count.add(task, card.model.name, usage, number)
       last.set(task, { digest: digestOf(call, messages), messages, read: usage.input_tokens + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) })
+      await tell(task)
       send(200, answer.text)
-    } finally { busy.delete(task) }
+    } finally { busy.delete(task); void tell(task) }
   }, broken, log))
 }

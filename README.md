@@ -1,6 +1,6 @@
 # agents
 
-Agents with a name, an owner, a last day and limits. What each one may do, how it earns more, and how one switch stops it.
+Agents with a name, an owner, a last day and limits. What each one may do, how it earns more, and how one switch stops it. What it promises, and how far it is: [the spec](openspec/changes/let-agents-help/proposal.md), and [what is done and what is not](openspec/changes/let-agents-help/tasks.md).
 
 Nobody has to trust a model here. What an agent may not do, it can't do: the limits sit outside it.
 

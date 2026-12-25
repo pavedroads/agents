@@ -2,11 +2,10 @@ export type Base = {
     name: string;
     mended: boolean;
 };
+export type Update = 'none' | 'dependabot' | 'agent' | 'merged' | 'live';
 export type App = {
     app: string;
-    bases: string[];
-    pullRequest: 'none' | 'dependabot' | 'agent' | 'merged';
-    live: boolean;
+    bases: Record<string, Update>;
 };
 export type Start = {
     repository: string;
@@ -14,11 +13,12 @@ export type Start = {
 };
 /**
  * @typedef {{ name: string, mended: boolean }} Base  mended: the new image is made, tested and signed
- * @typedef {{ app: string, bases: string[], pullRequest: 'none' | 'dependabot' | 'agent' | 'merged', live: boolean }} App  live: production runs the mended image
+ * @typedef {'none' | 'dependabot' | 'agent' | 'merged' | 'live'} Update  who has opened a pull request, or how far it is. live: production runs the mended image
+ * @typedef {{ app: string, bases: Record<string, Update> }} App  for each base with the flaw that this app stands on
  * @typedef {{ repository: string, about: string }} Start
  */
 /**
- * A flaw is mended once, at its root. Only then does each app that stands on it get a task of its own.
+ * A flaw is mended once, at its root. As soon as a base is mended, each app that stands on it gets a task for it, and waits for no other base.
  * @param {Base[]} bases the bases that have the flaw @param {App[]} apps @returns {Start[]}
  */
 export declare function tasksFor(bases: Base[], apps: App[]): Start[];

@@ -65,7 +65,8 @@ export const offers: Offer[] = [
   turn('resume', 'Go on after a pause', `Lets an app go on that was paused. ${onceMore}`, []),
   turn('start', 'Start a job by hand', `Runs a job now. In production one more run waits for a yes. ${onceMore}`, ['component', 'reason']),
   asks('app_retire', 'Ask to retire an app', 'Asks to end an app for good, once nobody calls it any more. Use plan first: it lists what would be lost. An approver says yes.', { app, reason }, ['app', 'reason'], values => `/v1/apps/${part(values.app)}/retire`, ['app'], true),
-  asks('agent_pause', 'Stop one of our agents', 'Stops an agent that works for all of us, such as upkeep, at its next step.', { agent: { type: 'string', description: 'Its name, such as upkeep', pattern: name }, reason }, ['agent', 'reason'], values => `/v1/agents/${part(values.agent)}/pause`, ['agent'], true)
+  // Whether it was a serious mistake (--serious) is for a person to say: that takes trust away in every team.
+  asks('agent_pause', 'Stop one of our agents, or all', 'Stops an agent that works for all of us, such as upkeep, at its next step. Everybody of ours may do that. Two people start it again.', { agent: { type: 'string', description: 'Its name, such as upkeep, or all', pattern: name }, reason }, ['agent', 'reason'], values => `/v1/agents/${part(values.agent)}/pause`, ['agent'], true)
 ]
 
 /** Lines can hold the words of anybody who calls an app. So whoever reads them gets no tool that changes something. */

@@ -3,6 +3,7 @@ import { connect, type AddressInfo } from 'node:net'
 import { test, type TestContext } from 'node:test'
 import { calls, callFor, wrongWithAsk } from '@pavedroads/specs/api'
 import { standIn } from '@pavedroads/specs/stand-in'
+import { pageOf } from '@pavedroads/specs/words'
 import { agentDoor } from '../door.ts'
 import { lineOffers, offers, type Offer } from '../tools.ts'
 
@@ -45,7 +46,7 @@ const asked = ({ inputSchema, call }: Offer, keys = Object.keys(inputSchema.prop
 /** What people can ask of Pave and their agent can't, each with the reason. */
 const leftOut: Record<string, string> = {
   sayYes: 'a person says yes', notMe: 'only the person knows', access: 'a look inside', partner: 'a door to a company', exception: 'an exception to a rule',
-  setSecret: 'the person types it', newTeam: 'people', people: 'people', retireTeam: 'people', move: 'it takes an app out of a team', resumeAgent: 'a person decides that',
+  setSecret: 'the person types it', newTeam: 'people', people: 'people', retireTeam: 'people', move: 'it takes an app out of a team', resumeAgent: 'two people decide that',
   stop: 'the same as app_pause', cost: 'a page of the portal', objectives: 'a page of the portal', security: 'a page of the portal', whyApp: 'the same as why', images: 'a page of the portal',
   sendAgain: 'a page of the portal', drop: 'a page of the portal'
 }
@@ -134,13 +135,22 @@ test('A log line with an order in it', async t => {
 
 test('The same answers as for people', async t => {
   const { use, pave } = await door(t), leila = { pass: passOf('leila-haddad') }
-  assert.equal((await use('release_promote', { app: 'payouts' })).text, 'SEC-04: a serious flaw in a library has had a fix for 16 days. The limit is 14 days.\nThe limit: 14 days.\nWhat helps: merge pull request 41, or ask for time: pave exception request SEC-04.\nWhom to ask: Security.\nIt belongs to security.\nMore: https://pavedroads.dev/rules/sec-04/')
-  assert.equal((await use('app_create', { name: 'payments', team: 'checkout', type: 'api', purpose: 'Takes payments', tier: 'critical', data: 'confidential' }, leila)).text, 'payments belongs to Checkout. A name is never given twice.\nIt belongs to checkout.\nMore: https://pavedroads.dev/no/name-is-taken/')
+  assert.equal((await use('release_promote', { app: 'payouts' })).text, 'SEC-04: a serious flaw in a library has had a fix for 16 days. The limit is 14 days.\nThe limit: 14 days.\nWhat helps: merge pull request 41, or ask for time: pave exception request SEC-04.\nWhom to ask: Security.\nIt belongs to security.\n' + `More: ${pageOf.rule('SEC-04')}`)
+  assert.equal((await use('app_create', { name: 'payments', team: 'checkout', type: 'api', purpose: 'Takes payments', tier: 'critical', data: 'confidential' }, leila)).text, 'payments belongs to Checkout. A name is never given twice.\nIt belongs to checkout.\n' + `More: ${pageOf.no('name-is-taken')}`)
   assert.equal((await use('release_promote', { app: 'refunds' }, leila)).text, 'Asked for: R-1077. It is not done yet.\nIt waits for a yes from Sofia or Yuki.\nUsually takes: 53 minutes after the yes.\nWhat changes: copies 2 to 3, REFUND_WINDOW_DAYS 90 to 120, read by Sofia, error budget 82% left.\nMore: http://approve.pavedroads.localhost:7080/requests/R-1077')
   const plan = await use('app_pause', { app: 'payouts', component: 'payout-file', reason: 'to see', plan: true })
   assert.deepEqual([plan.wrong, plan.text], [false, 'This would happen, and nothing has happened yet:\n- payouts/payout-file stops in production, and its data stays\n- it stays stopped, also in a new version'])
   assert.equal(pave.asked.at(-1)!.path, '/v1/apps/payouts/pause?plan=yes')
-  assert.match((await use('app_pause', { app: 'refunds', reason: 'to see' }, { pass: passOf('ines-carvalho') })).text, /Checkout[\s\S]*More: https:\/\/pavedroads\.dev\/no\/not-your-role\//)
+  const no = (await use('app_pause', { app: 'refunds', reason: 'to see' }, { pass: passOf('ines-carvalho') })).text
+  assert.match(no, /Checkout/)
+  assert.ok(no.endsWith(`More: ${pageOf.no('not-your-role')}`), no)
+})
+
+test('It stops one of our agents, or all, and calls no mistake serious', async t => {
+  const { use, pave } = await door(t)
+  for (const agent of ['upkeep', 'all']) assert.match((await use('agent_pause', { agent, reason: 'INC-231' })).text, /^Asked for: R-112\d\. It is not done yet\./, agent)
+  assert.deepEqual(pave.asked.map(one => [one.path, one.body]), ['upkeep', 'all'].map(agent => [`/v1/agents/${agent}/pause`, { reason: 'INC-231' }]))
+  assert.match((await use('agent_pause', { agent: 'upkeep', reason: 'x', serious: true })).text, /^serious is not a key\./, 'that takes trust away in every team, so a person says it')
 })
 
 test('What does not fit is refused before Pave hears of it', async t => {

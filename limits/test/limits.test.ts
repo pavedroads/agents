@@ -15,34 +15,57 @@ test('Elin moves to another team', () => {
   assert.match(mayStep(card, 'merge', work, 'checkout', { ...standing, today: '2027-04-01' }).message, /The last day of upkeep was 2027-03-31/)
 })
 
+const at = '2026-12-25T02:10:00Z'
+/** One who works in a team that has no agent. */
+const nadia = { name: 'nadia-rahman', teams: ['a-new-team'] }
+
 test('Something looks wrong at night: one person stops all', () => {
-  const night = pause({}, 'all', 'platform', daniel, 'INC-231', '2026-12-25T02:10:00Z')
+  const night = pause({}, 'all', daniel, 'INC-231', at)
   assert.equal(night.answer.message, 'Every agent is paused. Its next step is refused. Apps, releases and Dependabot go on.')
   const paused = pauseOf(night.now, 'upkeep')
   const answer = mayStep(card, 'read-code', work, 'checkout', { ...standing, paused })
   assert.deepEqual(answer, { ok: false, exit: 5, message: 'upkeep is paused by Daniel Cho: INC-231.' })
 
-  const alone = resume(night.now, 'all', 'platform', daniel)
-  assert.equal(!alone.answer.ok && alone.answer.exit, 10)
-  assert.equal(resume(alone.now, 'all', 'platform', daniel).answer.ok, false, 'the same person twice is still one person')
-  const two = resume(alone.now, 'all', 'platform', elin)
+  const alone = resume(night.now, 'all', [card], daniel)
+  assert.deepEqual(alone.answer, { ok: false, exit: 10, waitsFor: 'a second person', message: 'Starting again takes two, and one of them is from a team that uses one of them, or from Security. It was stopped by Daniel Cho: INC-231.' })
+  assert.equal(resume(alone.now, 'all', [card], daniel).answer.ok, false, 'the same person twice is still one person')
+  const two = resume(alone.now, 'all', [card], elin)
   assert.equal(two.answer.message, 'The agents go on. Daniel Cho and Elin Berg said so.')
   assert.equal(pauseOf(two.now, 'upkeep'), null)
 })
 
-test('Who may touch the switch', () => {
-  const at = '2026-12-25T02:10:00Z'
-  assert.equal(pause({}, 'upkeep', 'platform', { ...chloe, onCall: true }, 'INC-231', at).answer.ok, true, 'on call')
-  assert.equal(pause({}, 'upkeep', 'platform', leila, 'INC-231', at).answer.ok, false, 'another team')
-  assert.equal(pause({}, 'upkeep', 'platform', { ...elin, agent: true }, 'INC-231', at).answer.ok, false, 'an agent')
-  assert.equal(pause({}, 'upkeep', 'platform', daniel, ' ', at).answer.message, 'Say why: --reason INC-231.')
-  const one = pause({}, 'upkeep', 'platform', elin, 'it repeats itself', at)
-  assert.equal(pauseOf(one.now, 'another'), null, 'the others go on')
+test('Everybody of ours may stop an agent, alone', () => {
+  for (const person of [leila, chloe, nadia]) for (const agent of ['upkeep', 'all']) assert.equal(pause({}, agent, person, 'INC-240', at).answer.ok, true, person.name)
+  assert.equal(pause({}, 'upkeep', { name: 'a-guest', teams: [] }, 'INC-240', at).answer.ok, false, 'a guest')
+  assert.equal(pause({}, 'upkeep', { ...elin, agent: true }, 'INC-240', at).answer.ok, false, 'an agent')
+  assert.equal(pause({}, 'upkeep', daniel, ' ', at).answer.message, 'Say why: --reason INC-231.')
+  assert.equal(pauseOf(pause({}, 'upkeep', elin, 'it repeats itself', at).now, 'another'), null, 'the others go on')
+  for (const name of ['constructor', '__proto__']) assert.deepEqual([pauseOf({}, name), pause({}, name, elin, 'x', at).answer.ok], [null, true], name)
+})
+
+test('Starting again takes two, and one of them knows its work', () => {
+  const { now } = pause({}, 'upkeep', nadia, 'INC-240', at), other = { name: 'omar-aziz', teams: ['a-new-team'] }
+  const first = resume(now, 'upkeep', [card], nadia)
+  assert.equal(!first.answer.ok && first.answer.waitsFor, 'somebody from a team that uses upkeep, or from Security')
+  assert.equal(resume(first.now, 'upkeep', [card], other).answer.ok, false, 'two from a team that does not use it')
+  assert.equal(resume(first.now, 'upkeep', [card], leila).answer.message, 'upkeep goes on. Nadia Rahman and Leila Haddad said so.')
+  assert.equal(resume(resume(now, 'upkeep', [card], daniel).now, 'upkeep', [card], nadia).answer.ok, true, 'in the other order too')
+  for (const person of [{ name: 'a-guest', teams: [] }, { ...leila, agent: true }]) assert.equal(resume(first.now, 'upkeep', [card], person).answer.ok, false)
+})
+
+test('Somebody stops it once more, for something new: the old wish to go on counts no more', () => {
+  const first = pause({}, 'upkeep', daniel, 'INC-231', at), wish = resume(first.now, 'upkeep', [card], elin)
+  const again = pause(wish.now, 'upkeep', chloe, 'INC-240: it follows orders', at)
+  assert.equal(again.answer.message, 'upkeep is paused already, by Daniel Cho: INC-231. Your reason stands beside it. Elin Berg wanted it to go on, and has to say so again.')
+  const alone = resume(again.now, 'upkeep', [card], leila)
+  assert.equal(alone.answer.ok, false, 'one person alone does not start it')
+  assert.match(alone.answer.message, /It was stopped by Daniel Cho: INC-231\. Chloe Dubois: INC-240: it follows orders\.$/, 'and reads both reasons')
+  assert.equal(resume(alone.now, 'upkeep', [card], elin).answer.ok, true)
 })
 
 test('A company for another app', () => {
   const partner = { name: 'model-maker', openTo: { payments: { sends: ['text'], ends: '2027-03-31', record: 'P-21' } } }
-  assert.equal(whyClosed(card, partner, '2026-12-25'), 'Model Maker is not open to agent/upkeep. Ask Security: pave partner request model-maker --agent upkeep')
+  assert.equal(whyClosed(card, partner, '2026-12-25'), 'Model Maker is not open to agent/upkeep. Ask Security with a pull request in guardrails: partners/model-maker.yaml needs a line agent/upkeep. For an app it is pave partner request.')
   const open = { ...partner, openTo: { ...partner.openTo, 'agent/upkeep': { sends: ['code'], ends: '2027-03-31', record: 'P-22' } } }
   assert.equal(whyClosed(card, open, '2026-12-25'), '')
   assert.match(whyClosed(card, open, '2027-04-01'), /was open to agent\/upkeep until 2027-03-31/)
@@ -57,6 +80,10 @@ test('The next model', () => {
   assert.equal(after.level, 3, 'the old level is back')
   const wrote = { ...passedTests, model: 'example-model-2', digest: 'sha256:13' }
   assert.equal(levelOf(next, work, 'checkout', { ...standing, tests: [wrote] }).level, 0, 'the same number, other words')
+  const later = { ...passedTests, day: '2099-01-01' }
+  assert.equal(levelOf(card, work, 'checkout', { ...standing, tests: [later] }).level, 0, 'a day that has not come yet')
+  const { digest, ...unsaid } = standing
+  assert.equal(levelOf(card, work, 'checkout', { ...unsaid, tests: [{ ...passedTests, digest: undefined as unknown as string }] }).level, 0, 'nobody knows which words it was tested with')
 })
 
 test('The tests run every week, and a bad week takes it to 0', () => {
@@ -85,10 +112,10 @@ test('A stranger asks for it', () => {
 
 test('A change with a pipeline in it', () => {
   assert.equal(mayChange('refunds', ['package.json', '.github/workflows/ci.yml']).message, 'An agent may not change .github/. Nothing was taken.')
-  for (const path of ['.GitHub/workflows/x.yml', 'a/.github/x', '../org/teams/checkout.yaml', '/etc/passwd', 'a//b', 'a\\..\\b', '.git/config', 'app.yaml', 'App.YAML', 'deep/app.yaml', 'AGENTS.md', 'openspec/a.md', '']) {
+  for (const path of ['.GitHub/workflows/x.yml', 'a/.github/x', '../org/teams/checkout.yaml', '/etc/passwd', 'a//b', 'a\\..\\b', '.git/config', 'app.yaml', 'App.YAML', 'deep/app.yaml', 'app.yaml/x', 'LICENSE/x', 'AGENTS.md', '.npmrc', '.gitmodules', 'docs/CODEOWNERS', 'openspec/a.md', 'app.yaml ', 'app.yaml\u200b', 'src/a\u202eb.ts', '']) {
     assert.equal(mayChange('refunds', ['package.json', path]).ok, false, path)
   }
-  assert.equal(mayChange('refunds', ['package.json', 'src/pay.ts', 'tests/pay.test.ts', 'Dockerfile']).ok, true)
+  assert.equal(mayChange('refunds', ['package.json', 'src/pay.ts', 'src/[id] page.ts', 'tests/pay.test.ts', 'Dockerfile']).ok, true)
   assert.equal(mayChange('refunds', []).ok, false)
 })
 

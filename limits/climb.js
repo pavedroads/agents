@@ -1,5 +1,6 @@
 // How an agent earns a level, and how it loses one.
 import { levels } from './data.js'
+import { usersOf } from './switch.js'
 import { nice } from './words.js'
 
 /**
@@ -28,13 +29,13 @@ export function mayClimb(agent, from, to, work, team, runs, testsWhy) {
 }
 
 /**
- * One person says that it was a serious mistake, and it counts at once, in every team.
- * @param {{ name: string, lead: string }} card @param {string} work @param {string} record @param {{ name: string, teams: string[], agent?: boolean }} person @param {string[]} users teams whose apps it works on
+ * One person says that it was a serious mistake (pave agent pause NAME --serious), and it counts at once, in every team. Pave stops the agent too.
+ * @param {Pick<import('./level.js').Card, 'name' | 'lead' | 'levels'>} card @param {string} work @param {string} record @param {import('./switch.js').Person} person
  * @returns {{ answer: Answer, mistake?: { work: string, record: string }, tell?: string }}
  */
-export function seriousMistake(card, work, record, person, users) {
-  if (person.agent || !person.teams.some(team => team === 'security' || users.includes(team))) {
-    return { answer: { ok: false, exit: 5, message: `Somebody from a team that uses ${card.name}, or from Security, says this.` } }
+export function seriousMistake(card, work, record, person) {
+  if (person.agent || !person.teams.some(team => team === 'security' || usersOf(card).includes(team))) {
+    return { answer: { ok: false, exit: 5, message: `Only a team that uses ${card.name}, or Security, can call this serious. Leave --serious out, and it stops all the same.` } }
   }
   return { answer: { ok: true, message: `${card.name} is at 0 for this work in every team. ${nice(card.lead)} hears of it, with ${record}.` }, mistake: { work, record }, tell: card.lead }
 }

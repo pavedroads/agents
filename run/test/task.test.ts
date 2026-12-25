@@ -110,16 +110,16 @@ test('Something looks wrong at night', async t => {
   const going = [here.run(flaw('refunds'), 'upkeep-7'), here.run(flaw('payouts'), 'upkeep-8')]
   while ((plays.get('upkeep-7')?.steps.length ?? 0) < 3 || (plays.get('upkeep-8')?.steps.length ?? 0) < 3) await new Promise(done => setTimeout(done, 5))
   const at = Date.now()
-  pave.now = pause(pave.now, 'all', 'platform', daniel, 'INC-231', new Date().toISOString()).now
+  pave.now = pause(pave.now, 'all', daniel, 'INC-231', new Date().toISOString()).now
   for (const { end, play } of await Promise.all(going)) {
     assert.deepEqual([end.how, end.because, end.says], ['stopped', 'refused', 'upkeep is paused by Daniel Cho: INC-231.'])
     assert.equal(play.steps.filter(step => !step.ok).length, 1, 'one step was refused, and there was no other one')
     assert.ok(play.end, 'a person has what is there')
   }
   assert.ok(Date.now() - at < 1_000, 'within a second here')
-  pave.now = resume(pave.now, 'all', 'platform', daniel).now
+  pave.now = resume(pave.now, 'all', [card], daniel).now
   assert.ok(pauseOf(pave.now, 'upkeep'), 'one person alone does not start it again')
-  pave.now = resume(pave.now, 'all', 'platform', tom).now
+  pave.now = resume(pave.now, 'all', [card], tom).now
   assert.equal(pauseOf(pave.now, 'upkeep'), null)
 })
 

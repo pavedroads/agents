@@ -61,7 +61,7 @@ test('Only the pass of a task counts here', async t => {
 test('A company for another app: our door stays closed too', async t => {
   const closed = await door(t, { door: { partner: () => ({ name: 'model-maker', openTo: { payments: { sends: ['text'], ends: '2027-03-31', record: 'P-2' } } }) } })
   const answer = await closed.call(say())
-  assert.deepEqual([answer.status, answer.body.error.message], [403, 'Model Maker is not open to agent/upkeep. Ask Security: pave partner request model-maker --agent upkeep'])
+  assert.deepEqual([answer.status, answer.body.error.message], [403, 'Model Maker is not open to agent/upkeep. Ask Security with a pull request in guardrails: partners/model-maker.yaml needs a line agent/upkeep. For an app it is pave partner request.'])
 })
 
 test('Only the model on the card, and only our own tools', async t => {

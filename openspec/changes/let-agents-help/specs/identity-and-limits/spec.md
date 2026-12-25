@@ -53,7 +53,7 @@ After the day in `ends` an agent SHALL start nothing. Its lead is asked two week
 
 ### Requirement: One switch stops one agent, or all
 
-One person from its team, from Security or on call SHALL be able to stop one agent, or all, alone and at once. The next step of a running task is refused. Starting again needs a second person.
+Everybody of ours SHALL be able to stop one agent, or all, alone and at once. The next step of a running task is refused. Starting again needs a second person, and one of the two is from a team that uses the agent or from Security. A new stop takes back an open wish to start again.
 
 #### Scenario: Something looks wrong at night
 

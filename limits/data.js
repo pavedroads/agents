@@ -8,7 +8,7 @@ const read = place => parse(readFileSync(new URL(place, import.meta.url), 'utf8'
 /**
  * @typedef {{
  *   levels: Record<string, string>, steps: Record<string, number>, never: Record<string, string>,
- *   neverChanges: { repositories: string[], files: string[] },
+ *   worksIn: string[], neverChanges: string[],
  *   tests: { tasks: number, stopAndAsk: number, goodInHundred: number, rounds: number, everyDays: number },
  *   up: { runs: number, acceptedInHundred: number, agrees: string },
  *   down: { serious: string[], to: number }, askBeforeEnd: number, readAfterwards: { oneIn: number, question: string }, mergesAlone: { files: string[] }

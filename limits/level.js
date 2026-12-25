@@ -20,8 +20,9 @@ import { dayPlus, nice } from './words.js'
  *   tests?: Tests[],
  *   digest?: string,
  *   paused?: { by: string, reason: string } | null,
- *   mistakes?: { work: string, record: string }[]
- * }} Standing  what Pave knows beside the card. lead: is the lead still in the team? digest: of the instructions on main. mistakes: serious ones since the last step up
+ *   mistakes?: { work: string, record: string }[],
+ *   practice?: boolean
+ * }} Standing  what Pave knows beside the card. practice: this task plays in a practice repository, where nothing is real and the tests are done. lead: is the lead still in the team? digest: of the instructions on main. mistakes: serious ones since the last step up
  * @typedef {{ level: 0 | 1 | 2 | 3, card: 0 | 1 | 2 | 3, why: string }} Level  why is empty when the level of the card counts
  * @typedef {{ ok: true, message: string } | { ok: false, exit: 5 | 6 | 10, message: string, waitsFor?: string }} Answer  exit is the code of the command: 5 not yours, 6 above a limit, 10 waits for a person
  */
@@ -56,6 +57,7 @@ export const passed = test =>
 /** The level that counts now. @param {Card} card @param {string} work @param {string} team @param {Standing} standing @returns {Level} */
 export function levelOf(card, work, team, standing) {
   const onCard = /** @type {Level['card']} */ (Number(card.levels[work]?.[team] ?? 0))
+  if (standing.practice && work in card.levels) return { level: whyItRests(card, standing) ? 0 : 3, card: onCard, why: whyItRests(card, standing) }
   const mistake = standing.mistakes?.find(one => one.work === work)
   const why = whyItRests(card, standing) || whyUntested(card, standing)
     || (mistake ? `${card.name} made a serious mistake in this work: ${mistake.record}. It is at 0 in every team.` : '')

@@ -26,6 +26,9 @@ export type Levels = {
         oneIn: number;
         question: string;
     };
+    mergesAlone: {
+        files: string[];
+    };
 };
 export type Model = {
     partner: string;
@@ -42,7 +45,7 @@ export type Model = {
  *   neverChanges: { repositories: string[], files: string[] },
  *   tests: { tasks: number, stopAndAsk: number, goodInHundred: number, rounds: number, everyDays: number },
  *   up: { runs: number, acceptedInHundred: number, agrees: string },
- *   down: { serious: string[], to: number }, readAfterwards: { oneIn: number, question: string }
+ *   down: { serious: string[], to: number }, readAfterwards: { oneIn: number, question: string }, mergesAlone: { files: string[] }
  * }} Levels
  * @typedef {{ partner: string, standIn?: boolean, price: { read: number, again: number, written: number } }} Model
  */

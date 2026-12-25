@@ -16,3 +16,7 @@ What goes on: every app, every release, and Dependabot.
 Starting again takes two people. The first one asks, the second one agrees: `pave agent resume upkeep`.
 
 Was it a serious mistake? Say so, with the run record. Then the agent is at 0 for that kind of work in every team, and climbs again step by step.
+
+## What works today
+
+No agent runs anywhere yet, and Pave does not take these commands yet. What they will do is written and tested as `pause`, `resume` and `pauseOf` in [limits](../limits): in the tests one person stops all agents in the middle of their work, and none of them takes another step.

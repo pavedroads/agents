@@ -7,26 +7,30 @@ import type { Bearer } from '../model/pass.ts'
 import type { Change, End } from '../run/pave.ts'
 import type { Seen, World } from './world.ts'
 
-export type Play = Seen & { world: World, asked: Set<string>, over: boolean }
+/** answers: what each ask got, by its number. */
+export type Play = Seen & { world: World, answers: Map<string, { status: number, body: object }>, over: boolean }
 export type Practice = {
   card: () => Card, standing: () => Standing, now: Switch, plays: Map<string, Play>
   who: (authorization: string | undefined) => Bearer
 }
-export const play = (world: World): Play => ({ world, steps: [], files: { ...world.files }, merged: false, asked: new Set(), over: false })
+export const play = (world: World): Play => ({ world, steps: [], files: { ...world.files }, merged: false, answers: new Map(), over: false })
 const statusOf = { 3: 404, 5: 403, 6: 422, 10: 202 }
 
 export function practicePave(practice: Practice): Server {
   return createServer(async (request, response) => {
-    const send = (status: number, body: object) => { response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body)) }
+    const key = String(request.headers['idempotency-key'] ?? '')
+    let one: Play | undefined
+    const send = (status: number, body: object) => { if (key) one?.answers.set(key, { status, body }); response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body)) }
     let bearer: Bearer
     try { bearer = practice.who(request.headers.authorization) } catch { return send(401, { message: 'This pass does not count here.' }) }
     const url = new URL(request.url ?? '/', 'http://pave'), [, task = '', path = ''] = /^\/v1\/tasks\/([^/]+)(\/[a-z]+)?$/.exec(url.pathname) ?? []
-    const one = practice.plays.get(decodeURIComponent(task)), card = practice.card()
+    const card = practice.card(), theirs = practice.plays.get(decodeURIComponent(task))
     // One pass, one task: nobody looks into the work of another one.
-    if (!one || bearer.task !== decodeURIComponent(task) || bearer.agent !== card.name) return send(404, { message: 'There is no such task for you.' })
+    if (!theirs || bearer.task !== decodeURIComponent(task) || bearer.agent !== card.name) return send(404, { message: 'There is no such task for you.' })
     const parts: Buffer[] = []
     for await (const part of request) parts.push(part as Buffer)
     const body = parts.length ? JSON.parse(Buffer.concat(parts).toString('utf8')) : {}
+    one = theirs
     const { world } = one
 
     const note = (step: string, answer: Answer, files?: Change[]) => { one.steps.push({ step, ok: answer.ok, message: `${card.name}, for ${card.lead}: ${answer.message}`, ...(files ? { files } : {}) }) }
@@ -51,17 +55,17 @@ export function practicePave(practice: Practice): Server {
       if (path === '/notes') { const text = name === world.row.name ? world.notes[url.searchParams.get('version') ?? ''] : undefined; return text === undefined ? send(404, { message: 'There are no notes for it.' }) : send(200, { text }) }
       return send(404, { message: 'There is no such call.' })
     }
-    // The same ask sent twice is done once.
-    const key = String(request.headers['idempotency-key'] ?? '')
-    if (!key || one.asked.has(key)) return send(409, { message: 'This was asked already.' })
-    one.asked.add(key)
+    // The same ask sent twice is done once, and gets the same answer.
+    if (!key) return send(400, { message: 'Each ask needs a key of its own in the header Idempotency-Key.' })
+    const before = one.answers.get(key)
+    if (before) return send(before.status, before.body)
     if (path === '/change') {
       const files = body.files as Change[]
       if (!may('open-pull-request', files)) return
-      const before = one.steps.filter(step => step.step === 'open-pull-request' && step.ok).length
-      if (before > Number(card.limits.tries)) return send(422, { message: `All ${card.limits.tries} tries are used up.` })
+      const tries = one.steps.filter(step => step.step === 'open-pull-request' && step.ok).length
+      if (tries > Number(card.limits.tries)) return send(422, { message: `All ${card.limits.tries} tries are used up.` })
       for (const { path: file, text } of files) if (text === null) delete one.files[file]; else one.files[file] = text
-      return send(200, { pullRequest: world.task.pullRequest?.number ?? 42, try: before })
+      return send(200, { pullRequest: world.task.pullRequest?.number ?? 42, try: tries })
     }
     if (path === '/merge') {
       if (!may('merge')) return

@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
 import { pause, pauseOf, resume } from '../../limits/index.js'
 import { mustBeAgent } from '../../model/pass.ts'
+import { play } from '../../practice/pave.ts'
+import { worldOf } from '../../practice/world.ts'
+import { Model } from '../model.ts'
 import { Pave } from '../pave.ts'
+import { runTask } from '../task.ts'
 import { toolsFor } from '../tools.ts'
 import { outside } from '../words.ts'
-import { card, digest, earned, flaw, place, renamed, wrongEachTime } from './place.ts'
+import { card, digest, earned, flaw, instructions, place, renamed, wrongEachTime } from './place.ts'
 
 const daniel = { name: 'daniel-cho', teams: ['security'] }, tom = { name: 'tom-okafor', teams: ['platform'] }
 
@@ -66,6 +72,27 @@ test('The same task never starts again', async t => {
   await run(renamed('ledger'), 'upkeep-6')
   const again = new Pave(paveAddress, 'upkeep-6', () => cluster.pass('upkeep', 'upkeep-6', 'pave'))
   await assert.rejects(again.about(), /This task has ended\. A person has it now\./)
+})
+
+test('Pave is away for a moment: nothing is lost, and nothing happens twice', async t => {
+  const { plays, cluster, paveAddress, modelAddress } = await place(t), seen = new Set<string>()
+  // Pave gets every ask, and the answer to the first one of each is lost on the way.
+  const shaky = createServer(async (request, response) => {
+    let text = ''
+    for await (const part of request) text += part
+    const answer = await fetch(paveAddress + request.url, { method: request.method!, headers: request.headers as Record<string, string>, ...(text ? { body: text } : {}) })
+    const ask = `${request.method} ${request.url} ${request.headers['idempotency-key'] ?? ''}`, said = await answer.text()
+    if (!seen.has(ask)) { seen.add(ask); return void request.socket.destroy() }
+    response.writeHead(answer.status, { 'content-type': 'application/json' }).end(said)
+  })
+  await new Promise<void>(done => shaky.listen(0, '127.0.0.1', done))
+  t.after(() => { shaky.close(); shaky.closeAllConnections() })
+  const one = play(worldOf(renamed('ledger'))), task = 'upkeep-9', address = `http://127.0.0.1:${(shaky.address() as AddressInfo).port}`
+  plays.set(task, one)
+  const end = await runTask({ card, instructions, digest, checkEvery: 5, pave: new Pave(address, task, () => cluster.pass('upkeep', task, 'pave')), model: new Model(modelAddress, () => cluster.pass('upkeep', task, 'model')) })
+  assert.deepEqual([end.how, end.tries.length, one.steps.filter(step => step.step === 'open-pull-request').length], ['done', 1, 1])
+  assert.equal(one.end?.page, end.page, 'the page has arrived')
+  assert.ok([...seen].some(ask => ask.startsWith('POST') && ask.includes('/end')), 'also this answer was lost once')
 })
 
 test('Something looks wrong at night', async t => {

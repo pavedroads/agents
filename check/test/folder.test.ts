@@ -49,6 +49,8 @@ test('Before there is a key', () => {
   const says = 'Tried with a stand-in. No model has worked here yet.'
   assert.equal(readFileSync(join(root, 'upkeep/README.md'), 'utf8').split('\n')[0], says)
   assert.equal(pageOf({ ...agent!, tests: [result({ good: 100 })] }).split('\n')[0], says, 'however well the stand-in did')
+  assert.doesNotMatch(pageOf(agent!), /count as 0/)
+  assert.match(pageOf({ ...agent!, card: { ...agent!.card, levels: { 'update-dependencies': { settlement: 1 } } } }), /\*\*Today all of them count as 0\*\*: a stand-in raises no level, whatever the card says\./)
   assert.equal(pageOf({ ...agent!, tests: [result({ model: 'example-model-1', standIn: false })] }).split('\n')[0], `example-model-1 did the last tests, on ${today}.`)
 })
 

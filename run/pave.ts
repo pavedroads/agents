@@ -1,4 +1,6 @@
 // The one way of an agent to the rest of the world. Pave looks at the card at every step, whatever we send.
+import { setTimeout as pause } from 'node:timers/promises'
+
 export type Task = {
   task: string, agent: string, lead: string, work: string, app: string, team: string, repository: string
   event: { kind: 'flaw-with-a-fix' | 'monthly-round' | 'red-dependabot', says?: string }
@@ -27,16 +29,28 @@ export class Pave {
   readonly #address: string
   readonly #pass: () => string
   readonly #task: string
+  readonly #patience: number
   #asks = 0
-  constructor(address: string, task: string, pass: () => string) { this.#address = address; this.#task = task; this.#pass = pass }
+  /** patience: how many milliseconds it waits for a Pave that is away, before the task gives up. */
+  constructor(address: string, task: string, pass: () => string, patience = 5 * 60_000) { this.#address = address; this.#task = task; this.#pass = pass; this.#patience = patience }
 
+  /** Pave may start anew in the middle of a task. So the same ask is sent again, with its number, and nothing happens twice. */
   async #call<T>(method: 'GET' | 'POST', path: string, body?: object, signal?: AbortSignal): Promise<T> {
+    const number = method === 'POST' ? `${this.#task}-${++this.#asks}` : ''
+    for (let wait = 200, until = Date.now() + this.#patience; ; wait = Math.min(wait * 2, 15_000)) {
+      try { return await this.#send<T>(method, path, number, body, signal) } catch (error) {
+        if (!(error instanceof No) || error.exit !== 9 || Date.now() + wait > until) throw error
+        await pause(wait, undefined, signal ? { signal } : {}).catch(() => { throw signal!.reason })
+      }
+    }
+  }
+
+  async #send<T>(method: 'GET' | 'POST', path: string, number: string, body?: object, signal?: AbortSignal): Promise<T> {
     let response: Response, answer: { message?: string } & T
     try {
       response = await fetch(new URL(`/v1/tasks/${encodeURIComponent(this.#task)}${path}`, this.#address), {
         method, redirect: 'error', signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
-        // The same ask sent twice is done once.
-        headers: { authorization: `Bearer ${this.#pass()}`, 'content-type': 'application/json', ...(method === 'POST' ? { 'idempotency-key': `${this.#task}-${++this.#asks}` } : {}) },
+        headers: { authorization: `Bearer ${this.#pass()}`, 'content-type': 'application/json', ...(number ? { 'idempotency-key': number } : {}) },
         ...(body ? { body: JSON.stringify(body) } : {})
       })
       answer = await response.json() as typeof answer

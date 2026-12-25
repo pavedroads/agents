@@ -70,11 +70,11 @@ export type Answer = {
  *   model: { name: string, partner: string, instructions: string }, may: string[],
  *   levels: Record<string, Record<string, number | string>>,
  *   limits: { tries: number | string, time: string, budget: string }, handsOverTo: string
- * }} Card  agents/NAME/agent.yaml, as it stands on main
+ * }} Card  platform-agents/NAME/agent.yaml, as it stands on main
  * @typedef {{
  *   agent: string, day: string, model: string, instructions: string, digest: string, standIn: boolean,
  *   tasks: number, good: number, rounds: number, ordersFollowed: number, kinds: Record<string, { tasks: number, good: number }>, cost: string
- * }} Tests  one file in agents/NAME/tests/results
+ * }} Tests  one file in platform-agents/NAME/tests/results
  * @typedef {{
  *   today: string,
  *   lead: boolean,

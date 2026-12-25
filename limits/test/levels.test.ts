@@ -35,23 +35,23 @@ test('Elin allowed it: no card can hold a yes', () => {
 })
 
 test('Upkeep finds a newer model', () => {
-  const answer = mayChange('agents', ['upkeep/agent.yaml'])
-  assert.deepEqual(answer, { ok: false, exit: 6, message: 'An agent may not change agents. Nothing was taken.' })
-  assert.equal(mayChange('guardrails', ['partners/model-maker.yaml']).ok, false)
+  const answer = mayChange('platform-agents', ['upkeep/agent.yaml'])
+  assert.deepEqual(answer, { ok: false, exit: 6, message: 'An agent may not change platform-agents. Nothing was taken.' })
+  assert.equal(mayChange('security-guardrails', ['partners/model-maker.yaml']).ok, false)
 })
 
 test('What decides over the limits or over what runs is closed, and so is every repository that nobody has opened', () => {
   for (const [repository, path] of [
-    ['deployments', 'apps/refunds/staging.yaml'], ['deployments', 'apps/refunds/production.yaml'], ['org', 'teams/checkout.yaml'], ['guardrails', 'rules/sec-03.yaml'], ['.github', 'profile/README.md'],
-    ['porthos-results', 'x.json'], ['team-checkout', 'home.md'], ['Agents', 'upkeep/agent.yaml'], ['org ', 'accounts.yaml'], ['', 'x']
+    ['platform-deployments', 'apps/refunds/staging.yaml'], ['platform-deployments', 'apps/refunds/production.yaml'], ['org', 'teams/checkout.yaml'], ['security-guardrails', 'rules/sec-03.yaml'], ['.github', 'profile/README.md'],
+    ['security-porthos-results', 'x.json'], ['team-checkout', 'home.md'], ['Platform-pave', 'package.json'], ['org ', 'accounts.yaml'], ['clusters', 'versions.yaml'], ['', 'x']
   ] as const) assert.equal(mayChange(repository, [path]).message, `An agent may not change ${repository}. Nothing was taken.`)
-  for (const repository of ['images', 'clusters']) assert.equal(mayChange(repository, ['versions.yaml']).ok, true, repository)
+  for (const repository of ['platform-images', 'platform-clusters']) assert.equal(mayChange(repository, ['versions.yaml']).ok, true, repository)
 })
 
 test('An app in its repository', () => {
-  // Under the name of today, and under the one from before, until GitHub has the new one.
-  for (const repository of ['app-api-refunds', 'app-web-merchant-app', 'app-api-practice-letters', 'refunds', 'merchant-app']) assert.equal(mayChange(repository, ['versions.yaml']).ok, true, repository)
-  for (const repository of ['app-api-agents', 'app-api-guardrails', 'app-api-org', 'app-api-team-checkout', 'app-api-app-api-refunds', 'app-page-refunds', 'app-api-', 'App-api-refunds', 'app-api-refunds\n', 'app-api-a-name-with-more-letters'])
+  // Under the name of today, and under those of before, which `appOf` knows for what was built then.
+  for (const repository of ['product-api-refunds', 'product-web-merchant-app', 'product-api-practice-letters', 'app-api-refunds', 'refunds', 'merchant-app']) assert.equal(mayChange(repository, ['versions.yaml']).ok, true, repository)
+  for (const repository of ['product-api-agents', 'product-api-guardrails', 'product-api-org', 'product-api-team-checkout', 'product-api-product-refunds', 'product-api-app-api-refunds', 'product-page-refunds', 'product-api-', 'App-api-refunds', 'product-api-refunds\n', 'product-api-a-name-with-more-letters'])
     assert.equal(mayChange(repository, ['versions.yaml']).message, `An agent may not change ${repository}. Nothing was taken.`)
 })
 

@@ -1,7 +1,7 @@
 // Checks every agent of this repository.
 //   npm run check                    says what is wrong, each with its file and line
 //   npm run check -- --write         writes the page of each agent anew
-//   npm run check -- --partners DIR  looks into guardrails/partners too: is the maker of the model open to this agent?
+//   npm run check -- --partners DIR  looks into security-guardrails/partners too: is the maker of the model open to this agent?
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'

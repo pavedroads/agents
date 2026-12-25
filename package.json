@@ -27,7 +27,7 @@
     "types:write": "tsc -p limits"
   },
   "dependencies": {
-    "@pavedroads/specs": "github:pavedroads/specs#30c338ab009e77a0c26a19676883ffa1e2ed7a4e",
+    "@pavedroads/specs": "github:pavedroads/specs#adb9142570b5e2a53877d4a4124983f04d18d877",
     "yaml": "2.9.1"
   },
   "devDependencies": {

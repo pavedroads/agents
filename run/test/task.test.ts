@@ -96,6 +96,14 @@ test('Pave is away for a moment: nothing is lost, and nothing happens twice', as
   assert.ok([...seen].some(ask => ask.startsWith('POST') && ask.includes('/end')), 'also this answer was lost once')
 })
 
+test('Elin moves to another team, or the last day has passed: no task starts, and no model is asked', async t => {
+  const moved = await place(t, { standing: { lead: false } })
+  await assert.rejects(moved.run(flaw('refunds'), 'upkeep-16'), /Elin Berg is no longer in Platform\. upkeep starts nothing until its card names somebody else\./)
+  const over = await place(t, { card: { ends: '2026-12-24' } })
+  await assert.rejects(over.run(flaw('refunds'), 'upkeep-17'), /The last day of upkeep was 2026-12-24/)
+  assert.deepEqual([moved.count.calls('upkeep-16'), over.count.calls('upkeep-17')], [0, 0])
+})
+
 test('Something looks wrong at night', async t => {
   const here = await place(t, { way: 'endless', standIn: { slow: 20 } })
   const { pave, plays } = here

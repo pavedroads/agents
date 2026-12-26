@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Who an agent of ours is, what its card can allow, and what ends its work. The form of the card: `specs/agent-card`.
+Who an agent of ours is, what its card can allow, and what ends its work. The form of the card: `company-specs/agent-card`.
 
 ## ADDED Requirements
 

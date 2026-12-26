@@ -4,7 +4,7 @@ import { nice } from './words.js'
 /**
  * @typedef {import('./level.js').Answer} Answer
  * @typedef {import('./level.js').Card} Card
- * @typedef {{ name: string, teams: string[], agent?: boolean }} Person  teams: from org, never from the person's own word. A guest has none
+ * @typedef {{ name: string, teams: string[], agent?: boolean }} Person  teams: from company-org, never from the person's own word. A guest has none
  * @typedef {{ by: string, reason: string, at: string }} Stop
  * @typedef {Stop & { more?: Stop[], again?: { by: string, fits: boolean } }} Pause  more: who else stopped it since then. again: who wants it to start again. fits: from a team that uses it, or from Security
  * @typedef {Record<string, Pause>} Switch  by the name of an agent, or all

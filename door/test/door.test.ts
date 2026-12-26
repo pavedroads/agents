@@ -14,7 +14,7 @@ const meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.mode
 const passOf = (person: string, signedIn = new Date()) => ['{"alg":"RS256"}', JSON.stringify({ preferred_username: person, auth_time: Math.floor(signedIn.getTime() / 1000) }), 'x'].map(text => Buffer.from(text).toString('base64url')).join('.')
 const chloe = passOf('chloe-dubois', new Date(Date.now() - 3 * 3_600_000)), ended = 'a-pass.that-has.ended'
 
-/** The door in front of the stand-in of specs, which plays Pave from the examples of the contract. */
+/** The door in front of the stand-in of company-specs, which plays Pave from the examples of the contract. */
 async function door(t: TestContext) {
   const pave = await standIn(), log: Record<string, unknown>[] = [], server = agentDoor({ pave: pave.address, address, signIn, log: line => log.push(line) })
   await new Promise<void>(done => server.listen(0, '127.0.0.1', done))

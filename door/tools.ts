@@ -1,4 +1,4 @@
-// What Pave offers the agent of a person: the calls of the command (specs/api/pave-v1.yaml), without those that only a person may make.
+// What Pave offers the agent of a person: the calls of the command (company-specs/api/pave-v1.yaml), without those that only a person may make.
 // There is no tool that says yes, holds a secret, opens a look inside, a partner or an exception, or changes who belongs to a team.
 import { outside } from '../run/words.ts'
 

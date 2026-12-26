@@ -112,7 +112,7 @@ test('A stranger asks for it', () => {
 
 test('A change with a pipeline in it', () => {
   assert.equal(mayChange('refunds', ['package.json', '.github/workflows/ci.yml']).message, 'An agent may not change .github/. Nothing was taken.')
-  for (const path of ['.GitHub/workflows/x.yml', 'a/.github/x', '../org/teams/checkout.yaml', '/etc/passwd', 'a//b', 'a\\..\\b', '.git/config', 'app.yaml', 'App.YAML', 'deep/app.yaml', 'app.yaml/x', 'LICENSE/x', 'AGENTS.md', '.npmrc', '.gitmodules', 'docs/CODEOWNERS', 'openspec/a.md', 'app.yaml ', 'app.yaml\u200b', 'src/a\u202eb.ts', '']) {
+  for (const path of ['.GitHub/workflows/x.yml', 'a/.github/x', '../company-org/teams/checkout.yaml', '/etc/passwd', 'a//b', 'a\\..\\b', '.git/config', 'app.yaml', 'App.YAML', 'deep/app.yaml', 'app.yaml/x', 'LICENSE/x', 'AGENTS.md', '.npmrc', '.gitmodules', 'docs/CODEOWNERS', 'openspec/a.md', 'app.yaml ', 'app.yaml\u200b', 'src/a\u202eb.ts', '']) {
     assert.equal(mayChange('refunds', ['package.json', path]).ok, false, path)
   }
   assert.equal(mayChange('refunds', ['package.json', 'src/pay.ts', 'src/[id] page.ts', 'tests/pay.test.ts', 'Dockerfile']).ok, true)

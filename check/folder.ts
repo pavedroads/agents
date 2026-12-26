@@ -14,7 +14,7 @@ import { readTests } from './results.ts'
 
 export type Remark = { file: string, line: number, message: string }
 
-/** The form of a card is agreed in specs, and the program that checks it comes from there. */
+/** The form of a card is agreed in company-specs, and the program that checks it comes from there. */
 export function checkCard(file: string, text: string, today: string): { card?: Card, remarks: Remark[] } {
   const { problems } = checkFile(`platform-agents/${file}`, text, { today })
   const remarks = problems.map(({ line, message }) => ({ file, line, message: message.startsWith('read-logs stands alone') ? `${message} So this has to be two agents.` : message }))

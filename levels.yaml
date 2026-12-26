@@ -31,8 +31,8 @@ never:
   live: putting something live
 
 # Where an agent may work: in the repository of every app, such as product-api-payments, and in these of the platform. Every other one is closed, also a new one.
-# So platform-agents, security-guardrails and org stay closed, because the limits stand there, and platform-deployments, because it decides what runs.
-worksIn: [apps, handbook, platform-archetypes, platform-cli, platform-clusters, platform-images, platform-workflows, security-scanning, specs]
+# So platform-agents, security-guardrails and company-org stay closed, because the limits stand there, and platform-deployments, because it decides what runs.
+worksIn: [apps, company-handbook, company-specs, platform-archetypes, platform-cli, platform-clusters, platform-images, platform-workflows, security-scanning]
 
 # What no agent may change there, whatever its level is: the pipeline, doors and secrets, where packages come from, and what agents and people are told.
 neverChanges: [.github/, app.yaml, .npmrc, .gitmodules, CODEOWNERS, AGENTS.md, LICENSE, openspec/]

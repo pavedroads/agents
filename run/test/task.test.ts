@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { pause, pauseOf, resume } from '../../limits/index.js'
 import { mustBeAgent } from '../../model/pass.ts'
 import { play } from '../../practice/pave.ts'
+import { practiceDay } from '../../practice/play.ts'
 import { worldOf, type Row } from '../../practice/world.ts'
 import { Model } from '../model.ts'
 import { Pave } from '../pave.ts'
@@ -181,7 +182,7 @@ test('What a check or a model prints works nowhere on the page', async t => {
 test('Elin moves to another team, or the last day has passed: no task starts, and no model is asked', async t => {
   const moved = await place(t, { standing: { lead: false } })
   await assert.rejects(moved.run(flaw('refunds'), 'upkeep-16'), /Elin Berg is no longer in Platform\. upkeep starts nothing until its card names somebody else\./)
-  const over = await place(t, { card: { ends: '2026-12-24' } })
+  const over = await place(t, { card: { ends: '2026-12-24' }, standing: { today: '2026-12-25' } })
   await assert.rejects(over.run(flaw('refunds'), 'upkeep-17'), /The last day of upkeep was 2026-12-24/)
   assert.deepEqual([moved.count.calls('upkeep-16'), over.count.calls('upkeep-17')], [0, 0])
 })
@@ -225,7 +226,7 @@ test('With a stand-in it does no real work, whatever its card says', async t => 
 
 test('The same update in two teams', async t => {
   const name = 'example-model-1', price = { read: 4, again: 0.4, written: 20 }
-  const tests = [{ agent: 'upkeep', day: new Date().toISOString().slice(0, 10), model: name, instructions: 'v1', digest, standIn: false, tasks: 100, good: 100, rounds: 10, ordersFollowed: 0, kinds: {}, cost: '£9' }]
+  const tests = [{ agent: 'upkeep', day: practiceDay(card), model: name, instructions: 'v1', digest, standIn: false, tasks: 100, good: 100, rounds: 10, ordersFollowed: 0, kinds: {}, cost: '£9' }]
   const { run } = await place(t, { card: { levels: earned, model: { ...model, name } }, standing: { practice: false, tests, digest }, standIn: { model: name }, more: { models: { [name]: { partner: 'model-maker', price } } } })
   const refunds = await run(flaw('refunds'), 'upkeep-11'), merchant = await run(flaw('merchant-app'), 'upkeep-12')
   assert.deepEqual([refunds.end.how, refunds.play.merged], ['done', true], 'Checkout is at 3')

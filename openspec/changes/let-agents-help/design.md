@@ -2,7 +2,7 @@
 
 ## Context
 
-The first agent keeps things current. That work comes every week, is easy to check, and nobody enjoys it. Pave, our own command and API, is the only door for an agent (`platform-pave/agent-door`). No agent has worked for us yet, there is no key for a model, and all numbers here are limits that we set, not measurements.
+The first agent keeps things current. That work comes every week, is easy to check, and nobody enjoys it. Pave, our own command and API, is the only door for an agent (`platform-pave/agent-door`). No real model has worked for us yet, because there is no key for one, and all numbers here are limits that we set, not measurements.
 
 ## Goals / Non-Goals
 
@@ -29,7 +29,7 @@ The first agent keeps things current. That work comes every week, is easy to che
 
 **Down to 0, not one step.** One step down from 3 is 2, and there it still acts. One person can do it alone (`security-guardrails/approval`): Pave refuses the agent's next step at once, and the card follows.
 
-**No agent changes this repository.** `model` and `instructions` look like version lines, and Platform is at level 3 for updates. So `upkeep` could have given itself another model while nobody looked. Pave refuses that, and `security-guardrails/approval` asks two of us even for a version line here.
+**No agent changes this repository.** `model` and `instructions` look like version lines, and Platform could be at level 3 for updates one day. Then `upkeep` could give itself another model while nobody looked. Pave refuses that, and `security-guardrails/approval` asks two of us even for a version line here.
 
 **One agent has one job.** A second job is a second card with tests of its own. Looked at: one agent for everything, which would need the rights of all.
 
@@ -46,8 +46,6 @@ The first agent keeps things current. That work comes every week, is easy to che
 ## Not tried yet
 
 - gVisor on our small clusters.
-- Stopping a running task, by the switch and by money.
-- Working on a pull request of Dependabot without Dependabot giving it up. GitHub describes `[dependabot skip]` for this.
 - Everything that needs a real model: the hidden orders, how many tasks end well, and what one costs.
 
 ## Open Questions

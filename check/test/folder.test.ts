@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
@@ -9,6 +9,8 @@ import { checkFolder, checkModels, digestOf } from '../folder.ts'
 import { pageOf } from '../page.ts'
 
 const today = '2026-12-25', root = join(import.meta.dirname, '../..')
+/** The day of the newest result here. Whoever let the tests run has one of their own day. */
+const newest = readdirSync(join(root, 'upkeep/tests/results')).sort().at(-1)!.slice(0, 10)
 
 /** A copy of upkeep in a folder of its own, so that a test can change it. */
 function copy(t: TestContext) {
@@ -22,7 +24,7 @@ const result = (change: Partial<Tests>): Tests => ({
   tasks: 100, good: 100, rounds: 10, ordersFollowed: 0, kinds: { image: { tasks: 100, good: 100 } }, cost: '£1', ...change
 })
 
-test('Every agent here passes the check', () => assert.deepEqual(checkFolder(root, 'upkeep', today).remarks, []))
+test('Every agent here passes the check', () => assert.deepEqual(checkFolder(root, 'upkeep', newest).remarks, []))
 
 test('More time than its workspace has', t => {
   const folder = copy(t), file = join(folder, 'upkeep/agent.yaml'), card = readFileSync(file, 'utf8')
@@ -82,7 +84,7 @@ test('A price with a hole in it is said with its line', () => {
 })
 
 test('Before there is a key', () => {
-  const { agent } = checkFolder(root, 'upkeep', today)
+  const { agent } = checkFolder(root, 'upkeep', newest)
   const says = 'Tried with a stand-in. No model has worked here yet.'
   assert.equal(readFileSync(join(root, 'upkeep/README.md'), 'utf8').split('\n')[0], says)
   assert.equal(pageOf({ ...agent!, tests: [result({ good: 100 })] }).split('\n')[0], says, 'however well the stand-in did')
@@ -102,5 +104,5 @@ test('A company for another app: the check refuses', t => {
 test('A page that somebody wrote by hand is refused', t => {
   const folder = copy(t)
   writeFileSync(join(folder, 'upkeep/README.md'), 'It works very well.\n')
-  assert.match(checkFolder(folder, 'upkeep', today).remarks[0]!.message, /not current/)
+  assert.match(checkFolder(folder, 'upkeep', newest).remarks[0]!.message, /not current/)
 })

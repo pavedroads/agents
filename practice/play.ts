@@ -29,11 +29,13 @@ const listen = async (server: Server) => {
   return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 }
 const day = () => new Date().toISOString().slice(0, 10)
+/** The day on which the practice plays: today, and after the last day of a card that day. So whoever takes an old version can still try it. Real work goes by the real day. */
+export const practiceDay = (card: Card, today = day()) => today < card.ends ? today : card.ends
 
 /** One small world: Pave, the door to the model and the model, each at an address of its own. Close it at the end. */
 export async function practice(settings: Settings) {
   const { card } = settings, cluster = practiceCluster(), plays = new Map<string, Play>()
-  const pave = { card: () => card, standing: (): Standing => ({ today: day(), lead: true, practice: true, ...settings.standing }), now: {} as Switch, plays, who: cluster.door('pave') }
+  const pave = { card: () => card, standing: (): Standing => ({ today: practiceDay(card), lead: true, practice: true, ...settings.standing }), now: {} as Switch, plays, who: cluster.door('pave') }
   const prices = settings.models ?? models, count = new Count(prices, settings.countFile)
   const headers = { 'x-api-key': `key-${crypto.randomUUID()}` }
   const servers = [practicePave(pave)]
@@ -43,7 +45,7 @@ export async function practice(settings: Settings) {
   const partner: Partner = settings.real?.partner ?? { name: card.model.partner, openTo: { [`agent/${card.name}`]: { sends: ['code'], ends: card.ends, record: 'P-1' } } }
   const door = modelDoor({
     address: settings.real?.address ?? await listen(model!), headers: settings.real?.headers ?? (() => headers), who: cluster.door('model'),
-    card: name => name === card.name ? card : undefined, partner: name => name === partner.name ? partner : undefined, count, models: prices
+    card: name => name === card.name ? card : undefined, partner: name => name === partner.name ? partner : undefined, count, models: prices, today: () => pave.standing().today
   })
   servers.push(door)
   const modelAddress = await listen(door)

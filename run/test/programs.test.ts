@@ -8,9 +8,12 @@ import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { practiceCluster } from '../../practice/pass.ts'
+import { card } from './place.ts'
 import { ways } from '../../model/stand-in.ts'
 
 const main = join(import.meta.dirname, '../../main.ts')
+/** The programs go by the real day. So after the last day on its card the door says no to upkeep, as it should, and a test of its answers has nothing to look at. */
+const over = new Date().toISOString().slice(0, 10) > card.ends && `The last day of upkeep was ${card.ends}, so the real door stays shut.`
 
 /** Starts one and waits until it says where it listens, or what it lacks. */
 async function start(t: TestContext, name: string, settings: Record<string, string>): Promise<{ at: string, said: () => string }> {
@@ -23,7 +26,7 @@ async function start(t: TestContext, name: string, settings: Record<string, stri
   return { at: `http://127.0.0.1:${/ listens on (\d+)/.exec(text)?.[1]}`, said: () => text }
 }
 
-test('The stand-in answers in its four ways, through our door, as the partner that security-guardrails has opened to upkeep', async t => {
+test('The stand-in answers in its four ways, through our door, as the partner that security-guardrails has opened to upkeep', { skip: over }, async t => {
   const folder = mkdtempSync(join(tmpdir(), 'agents-programs-')), cluster = practiceCluster(), at = (name: string) => join(folder, name)
   t.after(() => rmSync(folder, { recursive: true }))
   // The same file as in security-guardrails/partners: the contracts keep a copy of the whole company.

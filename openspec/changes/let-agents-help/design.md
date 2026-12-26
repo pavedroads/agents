@@ -2,7 +2,7 @@
 
 ## Context
 
-The first agent keeps things current. That work comes every week, is easy to check, and nobody enjoys it. Pave, our own command and API, is the only door for an agent (`platform-pave/agent-door`). No real model has worked for us yet, because there is no key for one, and all numbers here are limits that we set, not measurements.
+The first agent keeps things current. That work comes every week, is easy to check, and nobody enjoys it. Pave, our own command and API, is the only door for an agent (`platform-cli/agent-door`). No real model has worked for us yet, because there is no key for one, and all numbers here are limits that we set, not measurements.
 
 ## Goals / Non-Goals
 

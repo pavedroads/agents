@@ -83,6 +83,6 @@ mayStep(card, 'merge', 'update-dependencies', 'merchants', { today, lead: true, 
 
 - [Why and what](openspec/changes/let-agents-help/proposal.md), [how](openspec/changes/let-agents-help/design.md), and [what is done and what is not](openspec/changes/let-agents-help/tasks.md).
 - [Stop an agent](docs/stop-an-agent.md), and [give an agent more, or less](docs/give-an-agent-more-or-less.md).
-- The form of a card is agreed in [specs](https://github.com/pavedroads/specs). Pave, the only door for an agent, is [here](https://github.com/pavedroads/platform-pave).
+- The form of a card is agreed in [specs](https://github.com/pavedroads/specs). Pave, the only door for an agent, is [here](https://github.com/pavedroads/platform-cli).
 
 A person brought out the first version by hand. Every later one is made by Pave, from `main`, after a yes. This repository belongs to Platform and is part of [Paved Roads](https://github.com/pavedroads), a small and complete example of a developer platform. Licence: [MIT](LICENSE).

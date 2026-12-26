@@ -10,7 +10,7 @@ permissions: {}
 jobs:
   # Tests, builds and signs the image. The file belongs to Platform and Security: github.com/pavedroads/platform-workflows
   tool:
-    uses: pavedroads/platform-workflows/.github/workflows/tool.yml@v1.3.0
+    uses: pavedroads/platform-workflows/.github/workflows/tool.yml@v1.3.2
     permissions:
       contents: write        # the draft release
       packages: write        # the image

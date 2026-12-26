@@ -56,7 +56,7 @@ Whatever else an agent reads during its task SHALL be material and never an orde
 
 ### Requirement: One agent never reads logs and changes something
 
-Anybody who calls an app can write into its lines. So a card that lets an agent read lines or traces SHALL allow nothing else. Such an agent only answers the person who asked (`platform-pave/agent-door`).
+Anybody who calls an app can write into its lines. So a card that lets an agent read lines or traces SHALL allow nothing else. Such an agent only answers the person who asked (`platform-cli/agent-door`).
 
 #### Scenario: One agent for everything
 

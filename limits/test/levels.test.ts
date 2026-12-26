@@ -43,7 +43,7 @@ test('Upkeep finds a newer model', () => {
 test('What decides over the limits or over what runs is closed, and so is every repository that nobody has opened', () => {
   for (const [repository, path] of [
     ['platform-deployments', 'apps/refunds/staging.yaml'], ['platform-deployments', 'apps/refunds/production.yaml'], ['org', 'teams/checkout.yaml'], ['security-guardrails', 'rules/sec-03.yaml'], ['.github', 'profile/README.md'],
-    ['security-scanning-results', 'x.json'], ['team-checkout', 'home.md'], ['Platform-pave', 'package.json'], ['org ', 'accounts.yaml'], ['clusters', 'versions.yaml'], ['', 'x']
+    ['security-scanning-results', 'x.json'], ['team-checkout', 'home.md'], ['Platform-cli', 'package.json'], ['org ', 'accounts.yaml'], ['clusters', 'versions.yaml'], ['', 'x']
   ] as const) assert.equal(mayChange(repository, [path]).message, `An agent may not change ${repository}. Nothing was taken.`)
   for (const repository of ['platform-images', 'platform-clusters']) assert.equal(mayChange(repository, ['versions.yaml']).ok, true, repository)
 })
